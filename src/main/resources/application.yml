@@ -56,6 +56,15 @@ jwt:
 kira:
   # Endereço do app web, usado no link do e-mail de recuperação de senha
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  admin:
+    # Conta de admin criada na subida da API, se ainda não existir. Sem as três variáveis, nada é criado
+    email: ${KIRA_ADMIN_EMAIL:}
+    nome: ${KIRA_ADMIN_NOME:}
+    # Sem valor padrão: a senha vem só do .env e é guardada com BCrypt
+    senha: ${KIRA_ADMIN_SENHA:}
+    painel-teste:
+      # Tela de teste das rotas de admin, em /painel-admin. Desligada por padrão: ligue só no ambiente local
+      ativo: ${KIRA_ADMIN_PAINEL_TESTE:false}
   cors:
     # Endereços do app web que podem chamar a API e abrir o WebSocket, separados por vírgula.
     # No servidor, coloque o endereço real do front (ex.: https://kira.exemplo.com)

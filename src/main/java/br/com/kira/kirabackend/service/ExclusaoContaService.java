@@ -157,7 +157,7 @@ public class ExclusaoContaService {
     private void anonimizarConta(Usuario usuario) {
         usuario.setNome(NOME_CONTA_EXCLUIDA);
         // Sem "@": não é um e-mail, então nenhum envio chega a ninguém. O id garante que não se repete
-        usuario.setEmail("conta-excluida-" + usuario.getId());
+        usuario.setEmail(Usuario.PREFIXO_EMAIL_CONTA_EXCLUIDA + usuario.getId());
         // Senha aleatória que ninguém conhece: além de desativada, a conta não tem como ser acessada
         usuario.setSenhaHash(passwordEncoder.encode(UUID.randomUUID().toString()));
         usuario.setTelefone(null);

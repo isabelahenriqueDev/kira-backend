@@ -29,6 +29,9 @@ public abstract class Usuario implements UserDetails {
 
     private static final String ROLE_USER = "ROLE_USER";
 
+    /** Começo do e-mail que a conta excluída recebe (ExclusaoContaService), seguido do id dela. */
+    public static final String PREFIXO_EMAIL_CONTA_EXCLUIDA = "conta-excluida-";
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -58,6 +61,16 @@ public abstract class Usuario implements UserDetails {
         return senhaAlteradaEm != null
                 && emitidoEm.isBefore(senhaAlteradaEm.atZone(KiraTimeZone.DEFAULT).toInstant());
     }
+
+    /**
+     * Conta excluída a pedido da própria pessoa (LGPD): os dados foram anonimizados e ela não volta a valer.
+     * A conta bloqueada também fica com ativo = false, mas mantém o e-mail de verdade. O e-mail da excluída
+     * não tem "@", então nenhum cadastro consegue imitá-lo.
+     */
+    public boolean foiExcluida() {
+        return email != null && email.startsWith(PREFIXO_EMAIL_CONTA_EXCLUIDA) && !email.contains("@");
+    }
+
     @PrePersist
     protected void aoPersistir() {
         this.dataCriacao = LocalDateTime.now(KiraTimeZone.DEFAULT);
