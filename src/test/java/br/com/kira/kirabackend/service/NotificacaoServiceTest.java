@@ -23,6 +23,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.IOException;
 import java.security.interfaces.ECPublicKey;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -278,6 +279,59 @@ class NotificacaoServiceTest {
         assertEquals("Espaço Aurora", json.get("titulo").asText());
         assertEquals(corpo, json.get("corpo").asText());
         assertEquals(agendamento.id().toString(), json.get("agendamentoId").asText());
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', nullValues = "null", value = {
+            "null    | Cancelou o horário de Corte feminino em 06/11 às 10:00.",
+            "Mariana | Cancelou o horário de Corte feminino com Mariana em 06/11 às 10:00."
+    })
+    @DisplayName("Cancelamento pela cliente avisa os navegadores do estúdio, com a cliente no título, e não os da cliente")
+    void avisaEstudioDoCancelamentoDaCliente(String funcionaria, String corpo) throws Exception {
+        UUID estudioId = UUID.randomUUID();
+        AgendamentoResponse agendamento = new AgendamentoResponse(UUID.randomUUID(), usuarioId, "Camila", estudioId,
+                "Espaço Aurora", funcionaria == null ? null : UUID.randomUUID(), funcionaria, UUID.randomUUID(),
+                "Corte feminino", 60, LocalDateTime.of(2026, 11, 6, 10, 0), LocalDateTime.of(2026, 11, 6, 11, 0),
+                StatusAgendamento.CANCELADO, null, null, null);
+        when(webPush.ativo()).thenReturn(true);
+        when(dispositivoRepository.findByUsuarioIdIn(List.of(estudioId))).thenReturn(List.of(dispositivo()));
+        when(webPush.enviar(anyString(), anyString(), anyString(), any())).thenReturn(201);
+
+        service.notificarAgendamento(agendamento, TipoAvisoAgendamento.CANCELADO_PELA_CLIENTE);
+
+        verify(dispositivoRepository, never()).findByUsuarioIdIn(List.of(usuarioId));
+        ArgumentCaptor<byte[]> conteudo = ArgumentCaptor.forClass(byte[].class);
+        verify(webPush).enviar(eq(ENDERECO), anyString(), anyString(), conteudo.capture());
+        JsonNode json = objectMapper.readTree(conteudo.getValue());
+        // Tipo que a tela da cliente não trata como aviso da agenda: o toque abre a conversa do agendamento
+        assertEquals("AGENDAMENTO_CANCELADO_PELA_CLIENTE", json.get("tipo").asText());
+        assertEquals("Camila", json.get("titulo").asText());
+        assertEquals(corpo, json.get("corpo").asText());
+        assertEquals(agendamento.id().toString(), json.get("agendamentoId").asText());
+    }
+
+    @Test
+    @DisplayName("Conta da cliente excluída: o estúdio é avisado sem o nome dela")
+    void avisaEstudioDaContaExcluidaSemONome() throws Exception {
+        UUID estudioId = UUID.randomUUID();
+        AgendamentoResponse agendamento = new AgendamentoResponse(UUID.randomUUID(), usuarioId, "Camila", estudioId,
+                "Espaço Aurora", null, null, UUID.randomUUID(), "Corte feminino", 60,
+                LocalDateTime.of(2026, 11, 6, 10, 0), LocalDateTime.of(2026, 11, 6, 11, 0),
+                StatusAgendamento.CANCELADO, null, null, null);
+        when(webPush.ativo()).thenReturn(true);
+        when(dispositivoRepository.findByUsuarioIdIn(List.of(estudioId))).thenReturn(List.of(dispositivo()));
+        when(webPush.enviar(anyString(), anyString(), anyString(), any())).thenReturn(201);
+
+        service.notificarAgendamento(agendamento, TipoAvisoAgendamento.CANCELADO_CONTA_EXCLUIDA);
+
+        ArgumentCaptor<byte[]> conteudo = ArgumentCaptor.forClass(byte[].class);
+        verify(webPush).enviar(eq(ENDERECO), anyString(), anyString(), conteudo.capture());
+        JsonNode json = objectMapper.readTree(conteudo.getValue());
+        assertEquals("AGENDAMENTO_CANCELADO_CONTA_EXCLUIDA", json.get("tipo").asText());
+        assertEquals("Agendamento cancelado", json.get("titulo").asText());
+        assertEquals("A cliente excluiu a conta. O horário de Corte feminino em 06/11 às 10:00 foi cancelado.",
+                json.get("corpo").asText());
+        assertFalse(new String(conteudo.getValue(), StandardCharsets.UTF_8).contains("Camila"));
     }
 
     @Test

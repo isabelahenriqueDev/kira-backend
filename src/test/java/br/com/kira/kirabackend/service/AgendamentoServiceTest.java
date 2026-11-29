@@ -1089,7 +1089,9 @@ class AgendamentoServiceTest {
             verify(cancelamentoEmpresaStrategy, never()).validarCancelamento(any());
             assertEquals(StatusAgendamento.CANCELADO, response.status());
             assertCanceladoComEvento(agendamento);
-            semAviso();
+            // O estúdio fica sabendo que a cliente cancelou
+            assertEquals(new AvisoAgendamentoEvent(response, TipoAvisoAgendamento.CANCELADO_PELA_CLIENTE),
+                    avisoPublicado());
         }
 
         @Test
@@ -1541,7 +1543,7 @@ class AgendamentoServiceTest {
                 StatusAgendamento.REAGENDADO);
 
         @Test
-        @DisplayName("Cliente: cancela os futuros, mesmo em cima da hora, sem avisar a cliente que saiu")
+        @DisplayName("Cliente: cancela os futuros, mesmo em cima da hora, e avisa o estúdio, não a cliente que saiu")
         void cliente() {
             Agendamento futuro = agendamentoExistente(StatusAgendamento.CONFIRMADO);
             when(agendamentoRepository.findByClienteIdAndStatusInAndDataHoraInicioAfter(
@@ -1555,7 +1557,10 @@ class AgendamentoServiceTest {
             ArgumentCaptor<ApplicationEvent> evento = ArgumentCaptor.forClass(ApplicationEvent.class);
             verify(eventPublisher).publishEvent(evento.capture());
             assertInstanceOf(AgendamentoCanceladoEvent.class, evento.getValue());
-            verify(eventPublisher, never()).publishEvent(any(AvisoAgendamentoEvent.class));
+            ArgumentCaptor<AvisoAgendamentoEvent> aviso = ArgumentCaptor.forClass(AvisoAgendamentoEvent.class);
+            verify(eventPublisher).publishEvent(aviso.capture());
+            assertEquals(TipoAvisoAgendamento.CANCELADO_CONTA_EXCLUIDA, aviso.getValue().tipo());
+            assertEquals(futuro.getId(), aviso.getValue().agendamento().id());
             verifyNoInteractions(cancelamentoClienteStrategy);
         }
 
