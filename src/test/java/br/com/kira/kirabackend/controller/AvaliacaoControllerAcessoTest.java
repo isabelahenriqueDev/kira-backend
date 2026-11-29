@@ -130,6 +130,21 @@ class AvaliacaoControllerAcessoTest extends BaseAcessoWeb {
     }
 
     @Test
+    @DisplayName("Comentário com termo ofensivo: 400 no campo comentario e a avaliação não é publicada (UC10 E1)")
+    void comentarioOfensivo400() throws Exception {
+        String caminho = BASE + "/cliente";
+        String corpo = """
+                {"agendamentoId":"%s","nota":1,"comentario":"Atendente IDIOTA, nunca mais volto"}"""
+                .formatted(UUID.randomUUID());
+
+        mockMvc.perform(post(caminho).with(token(cliente)).contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(erro(400, "VALIDACAO", caminho))
+                .andExpect(jsonPath("$.erros.comentario")
+                        .value("O comentário tem termos ofensivos. Revise o texto para publicar a avaliação."));
+        verifyNoInteractions(avaliacaoService);
+    }
+
+    @Test
     @DisplayName("Empresa avaliando pela rota da cliente: 403")
     void empresaNaRotaDaCliente403() throws Exception {
         when(avaliacaoService.avaliarComoCliente(eq(empresa.getId()), any(AvaliacaoRequest.class)))

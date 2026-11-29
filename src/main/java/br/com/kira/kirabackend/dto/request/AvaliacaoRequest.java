@@ -18,5 +18,6 @@ public record AvaliacaoRequest(
         Integer nota,
 
         @Size(max = 500, message = "Comentário deve ter no máximo 500 caracteres")
+        @SemTermosOfensivos
         String comentario
 ) {}

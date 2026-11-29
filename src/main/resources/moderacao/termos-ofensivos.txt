@@ -1,0 +1,60 @@
+# Termos que bloqueiam a publicação de um comentário de avaliação (UC10 E1).
+# Uma palavra por linha, sem diferença entre maiúsculas e acentos. Linhas com # são comentários.
+# A comparação é por palavra inteira: "cu" não barra "curso".
+
+# Palavrões
+merda
+bosta
+porra
+caralho
+cacete
+foda
+foder
+fodido
+fodida
+fdp
+pqp
+vsf
+vtnc
+buceta
+cu
+cuzao
+putaria
+
+# Xingamentos
+puta
+puto
+arrombado
+arrombada
+vagabundo
+vagabunda
+vadia
+piranha
+safado
+safada
+idiota
+imbecil
+otario
+otaria
+babaca
+retardado
+retardada
+cretino
+cretina
+desgraca
+desgracado
+desgracada
+escroto
+escrota
+canalha
+corno
+corna
+lazarento
+lazarenta
+
+# Termos de preconceito
+viado
+viada
+bicha
+sapatao
+traveco
