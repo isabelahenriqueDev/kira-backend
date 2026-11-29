@@ -150,7 +150,7 @@ public class AgendamentoService {
         agendamento.setStatus(StatusAgendamento.CANCELADO);
         Agendamento salvo = agendamentoRepository.save(agendamento);
         eventPublisher.publishEvent(new AgendamentoCanceladoEvent(this, salvo));
-        return toResponse(salvo);
+        return avisar(toResponse(salvo), TipoAvisoAgendamento.CANCELADO_PELA_CLIENTE);
     }
 
     public AgendamentoResponse cancelarPelaEmpresa(UUID agendamentoId, UUID empresaId) {
@@ -163,12 +163,13 @@ public class AgendamentoService {
         agendamento.setStatus(StatusAgendamento.CANCELADO);
         Agendamento salvo = agendamentoRepository.save(agendamento);
         eventPublisher.publishEvent(new AgendamentoCanceladoEvent(this, salvo));
-        return avisarCliente(toResponse(salvo), TipoAvisoAgendamento.CANCELADO_PELO_ESTUDIO);
+        return avisar(toResponse(salvo), TipoAvisoAgendamento.CANCELADO_PELO_ESTUDIO);
     }
 
     /**
      * A conta foi excluída: os atendimentos que ainda iam acontecer são cancelados, sem o prazo mínimo
-     * do cancelamento comum. Quando é o estúdio que sai, cada cliente recebe o aviso do cancelamento.
+     * do cancelamento comum. Quando é o estúdio que sai, cada cliente recebe o aviso; quando é a cliente,
+     * o estúdio recebe o aviso, sem o nome dela.
      */
     public void cancelarFuturosDaContaExcluida(Usuario conta) {
         LocalDateTime agora = LocalDateTime.now(KiraTimeZone.DEFAULT);
@@ -182,9 +183,9 @@ public class AgendamentoService {
             agendamento.setStatus(StatusAgendamento.CANCELADO);
             Agendamento salvo = agendamentoRepository.save(agendamento);
             eventPublisher.publishEvent(new AgendamentoCanceladoEvent(this, salvo));
-            if (estudio) {
-                avisarCliente(toResponse(salvo), TipoAvisoAgendamento.CANCELADO_PELO_ESTUDIO);
-            }
+            avisar(toResponse(salvo), estudio
+                    ? TipoAvisoAgendamento.CANCELADO_PELO_ESTUDIO
+                    : TipoAvisoAgendamento.CANCELADO_CONTA_EXCLUIDA);
         }
     }
 
@@ -200,11 +201,11 @@ public class AgendamentoService {
         }
 
         agendamento.setStatus(StatusAgendamento.CONFIRMADO);
-        return avisarCliente(toResponse(agendamentoRepository.save(agendamento)), TipoAvisoAgendamento.CONFIRMADO);
+        return avisar(toResponse(agendamentoRepository.save(agendamento)), TipoAvisoAgendamento.CONFIRMADO);
     }
 
     /** Mudança feita pelo estúdio: a cliente recebe a notificação depois do commit. */
-    private AgendamentoResponse avisarCliente(AgendamentoResponse resposta, TipoAvisoAgendamento tipo) {
+    private AgendamentoResponse avisar(AgendamentoResponse resposta, TipoAvisoAgendamento tipo) {
         eventPublisher.publishEvent(new AvisoAgendamentoEvent(resposta, tipo));
         return resposta;
     }
@@ -287,7 +288,7 @@ public class AgendamentoService {
                                                     ReagendamentoRequest request) {
         Agendamento agendamento = buscarAgendamento(agendamentoId);
         validarEmpresaDoAgendamento(agendamento, empresaId);
-        return avisarCliente(reagendar(agendamento, request), TipoAvisoAgendamento.REMARCADO_PELO_ESTUDIO);
+        return avisar(reagendar(agendamento, request), TipoAvisoAgendamento.REMARCADO_PELO_ESTUDIO);
     }
 
     private Agendamento buscarAgendamento(UUID agendamentoId) {

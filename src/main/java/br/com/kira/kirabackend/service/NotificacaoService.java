@@ -81,9 +81,20 @@ public class NotificacaoService {
     public void notificarAgendamento(AgendamentoResponse agendamento, TipoAvisoAgendamento tipo) {
         enviarAosUsuarios(Map.of(
                 "tipo", tipo.getCodigo(),
-                "titulo", agendamento.nomeEmpresa(),
+                "titulo", tituloDoAviso(agendamento, tipo),
                 "corpo", textoDoAviso(agendamento, tipo),
-                "agendamentoId", agendamento.id().toString()), List.of(agendamento.clienteId()));
+                "agendamentoId", agendamento.id().toString()),
+                List.of(tipo.isParaEstudio() ? agendamento.empresaId() : agendamento.clienteId()));
+    }
+
+    // O título é quem fez a mudança: o estúdio, para a cliente; a cliente, para o estúdio.
+    // Conta excluída não leva o nome de quem pediu a exclusão.
+    private static String tituloDoAviso(AgendamentoResponse agendamento, TipoAvisoAgendamento tipo) {
+        return switch (tipo) {
+            case CANCELADO_CONTA_EXCLUIDA -> "Agendamento cancelado";
+            case CANCELADO_PELA_CLIENTE -> agendamento.nomeCliente();
+            case CONFIRMADO, CANCELADO_PELO_ESTUDIO, REMARCADO_PELO_ESTUDIO -> agendamento.nomeEmpresa();
+        };
     }
 
     private static String textoDoAviso(AgendamentoResponse agendamento, TipoAvisoAgendamento tipo) {
@@ -94,6 +105,11 @@ public class NotificacaoService {
             case CANCELADO_PELO_ESTUDIO -> "Seu horário de " + servico + " em " + quando + " foi cancelado pelo estúdio.";
             // O agendamento já traz o horário novo
             case REMARCADO_PELO_ESTUDIO -> "Seu horário de " + servico + " mudou para " + quando + ".";
+            case CANCELADO_PELA_CLIENTE -> "Cancelou o horário de " + servico
+                    + (agendamento.nomeFuncionaria() != null ? " com " + agendamento.nomeFuncionaria() : "")
+                    + " em " + quando + ".";
+            case CANCELADO_CONTA_EXCLUIDA -> "A cliente excluiu a conta. O horário de " + servico
+                    + " em " + quando + " foi cancelado.";
         };
     }
 

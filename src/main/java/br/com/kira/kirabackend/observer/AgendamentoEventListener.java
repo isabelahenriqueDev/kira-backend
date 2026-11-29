@@ -50,7 +50,7 @@ public class AgendamentoEventListener {
         comissaoService.calcularERegistrarComissao(agendamento);
     }
 
-    // Só depois do commit, para a cliente não ser avisada de uma mudança que acabou não sendo salva.
+    // Só depois do commit, para ninguém ser avisado de uma mudança que acabou não sendo salva.
     // O evento já traz o DTO, então o envio assíncrono não lê relação LAZY.
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onAvisoAgendamento(AvisoAgendamentoEvent event) {
