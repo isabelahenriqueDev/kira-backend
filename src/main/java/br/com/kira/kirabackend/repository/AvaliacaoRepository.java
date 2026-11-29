@@ -15,6 +15,8 @@ public interface AvaliacaoRepository extends JpaRepository<Avaliacao, UUID> {
 
     List<Avaliacao> findByEmpresaIdAndTipoAvaliador(UUID empresaId, TipoAvaliador tipoAvaliador);
 
+    long countByEmpresaIdAndTipoAvaliador(UUID empresaId, TipoAvaliador tipoAvaliador);
+
     List<Avaliacao> findByClienteIdAndTipoAvaliador(UUID clienteId, TipoAvaliador tipoAvaliador);
 
     Optional<Avaliacao> findByAgendamentoIdAndTipoAvaliador(UUID agendamentoId, TipoAvaliador tipoAvaliador);
