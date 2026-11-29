@@ -1,5 +1,6 @@
 package br.com.kira.kirabackend.security;
 
+import br.com.kira.kirabackend.observer.ContaBloqueadaEvent;
 import br.com.kira.kirabackend.observer.SenhaRedefinidaEvent;
 import br.com.kira.kirabackend.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -65,11 +66,16 @@ public class ConexoesAoVivo {
      */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void aoRedefinirSenha(SenhaRedefinidaEvent evento) {
-        conexoes.forEach((sessaoId, conexao) -> {
-            if (conexao.usuarioId().equals(evento.getUsuarioId())) {
-                encerrar(sessaoId, SENHA_TROCADA);
-            }
-        });
+        encerrarDoUsuario(evento.getUsuarioId(), SENHA_TROCADA);
+    }
+
+    /**
+     * Conta bloqueada pelo admin: o chat aberto cai na hora, sem esperar a próxima verificação.
+     * A mensagem é a mesma que a verificação daria a esta conta, e o app não tenta reconectar.
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void aoBloquearConta(ContaBloqueadaEvent evento) {
+        encerrarDoUsuario(evento.usuarioId(), CONTA_DESATIVADA);
     }
 
     @Scheduled(fixedDelayString = "${kira.websocket.verificacao-ms:30000}")
@@ -89,6 +95,14 @@ public class ConexoesAoVivo {
         conexoes.forEach((sessaoId, conexao) -> {
             if (!ativos.contains(conexao.usuarioId())) {
                 encerrar(sessaoId, CONTA_DESATIVADA);
+            }
+        });
+    }
+
+    private void encerrarDoUsuario(UUID usuarioId, String motivo) {
+        conexoes.forEach((sessaoId, conexao) -> {
+            if (conexao.usuarioId().equals(usuarioId)) {
+                encerrar(sessaoId, motivo);
             }
         });
     }
