@@ -22,6 +22,7 @@ public record EmpresaPerfilRequest(
         String descricao,
         List<String> especialidades,
         @Past(message = "Data de nascimento deve estar no passado")
+        @MaiorDeIdade
         LocalDate dataNascimento,
         @Valid
         EnderecoRequest endereco,

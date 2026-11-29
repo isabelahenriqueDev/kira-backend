@@ -29,9 +29,11 @@ public record ClienteRegistroRequest (
     String telefone,
 
     @NotBlank(message = "CPF é obrigatório")
+    @CpfValido
     String cpf,
 
     @NotNull(message = "Data de nascimento é obrigatória")
+    @MaiorDeIdade
     LocalDate dataNascimento,
 
     @NotNull(message = "Gênero é obrigatório")

@@ -19,6 +19,7 @@ public record ClientePerfilRequest(
         String telefone,
         @NotNull(message = "Data de nascimento é obrigatória")
         @Past(message = "Data de nascimento deve estar no passado")
+        @MaiorDeIdade
         LocalDate dataNascimento,
         @NotNull(message = "Gênero é obrigatório")
         Genero genero,
