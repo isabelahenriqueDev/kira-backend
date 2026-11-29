@@ -151,7 +151,9 @@ class AgendamentoServiceTest {
         funcionaria.setNome("Funcionária");
         funcionaria.setEmpresa(empresa);
 
+        // Segunda-feira a pelo menos 3 dias de hoje: fica longe do prazo de 24 horas da cliente em qualquer dia e hora
         inicioValido = LocalDate.now(KiraTimeZone.DEFAULT)
+                .plusDays(2)
                 .with(TemporalAdjusters.next(DayOfWeek.MONDAY))
                 .atTime(10, 0);
     }
