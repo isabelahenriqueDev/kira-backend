@@ -231,7 +231,7 @@ class FavoritasEContatosComBancoRealTest {
     @Test
     @DisplayName("Sem login não entra, e estúdio não usa as rotas de cliente")
     void acesso() throws Exception {
-        JsonNode estudio = novoEstudio("estudioquatro", "60247081010");
+        JsonNode estudio = novoEstudio("estudioquatro", "74115060107");
         String token = estudio.get("token").asText();
 
         assertTrue(chamar("GET", FAVORITAS, null, null).statusCode() >= 401);

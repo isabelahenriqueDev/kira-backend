@@ -162,7 +162,7 @@ class VerificacaoObrigatoriaComBancoRealTest {
     private Conta estudio(String nome, String cnpj) throws IOException, InterruptedException {
         chamar("POST", "/api/auth/registro/empresa", Map.of(
                 "nome", nome, "email", nome + "@example.com", "senha", SENHA, "telefone", "62999990001",
-                "cnpj", cnpj, "descricao", "Cortes", "endereco", endereco(),
+                "cnpj", cnpj, "dataNascimento", "1990-01-01", "descricao", "Cortes", "endereco", endereco(),
                 "tipoEstabelecimento", "ESTABELECIMENTO",
                 "servicos", List.of(Map.of("nome", "Corte", "preco", "80", "duracao", "60"))), null, 201);
         Conta conta = entrar(nome);

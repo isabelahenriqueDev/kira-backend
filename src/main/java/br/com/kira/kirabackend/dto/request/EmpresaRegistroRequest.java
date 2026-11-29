@@ -2,7 +2,9 @@ package br.com.kira.kirabackend.dto.request;
 
 import br.com.kira.kirabackend.domain.enums.TipoEstabelecimento;
 import br.com.kira.kirabackend.security.SenhaCabeNoBcrypt;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -29,13 +31,17 @@ public record EmpresaRegistroRequest(
         @NotBlank(message = "Telefone é obrigatório")
         String telefone,
 
+        @CnpjValido
         String cnpj,
 
+        @CpfValido
         String cpf,
 
         @Size(max = 500, message = "Descrição deve ter no máximo 500 caracteres")
         String descricao,
 
+        @NotNull(message = "Data de nascimento é obrigatória")
+        @MaiorDeIdade
         LocalDate dataNascimento,
 
         @Valid
@@ -53,4 +59,12 @@ public record EmpresaRegistroRequest(
 
         @NotNull(message = "Tipo de estabelecimento é obrigatório")
         TipoEstabelecimento tipoEstabelecimento
-) {}
+) {
+
+    // O estúdio se cadastra com CPF (autônoma) ou CNPJ (estabelecimento); sem nenhum dos dois, não entra
+    @JsonIgnore
+    @AssertTrue(message = "Informe o CPF ou o CNPJ")
+    public boolean isDocumentoInformado() {
+        return (cpf != null && !cpf.isBlank()) || (cnpj != null && !cnpj.isBlank());
+    }
+}

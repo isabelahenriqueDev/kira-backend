@@ -145,11 +145,12 @@ class PrivacidadeComBancoRealTest {
     }
 
     private void cadastrarEstudio(String nome, String cnpj, int esperado) throws IOException, InterruptedException {
-        chamar("POST", "/api/auth/registro/empresa", Map.of(
-                "nome", nome, "email", nome + "@example.com", "senha", SENHA, "telefone", "62999990001",
-                "cnpj", cnpj, "descricao", "Cortes", "endereco", endereco(),
-                "tipoEstabelecimento", "ESTABELECIMENTO", "especialidades", List.of("Cabelo"),
-                "servicos", List.of(Map.of("nome", "Corte", "preco", "80", "duracao", "60"))), null, esperado);
+        chamar("POST", "/api/auth/registro/empresa", Map.ofEntries(
+                Map.entry("nome", nome), Map.entry("email", nome + "@example.com"), Map.entry("senha", SENHA),
+                Map.entry("telefone", "62999990001"), Map.entry("cnpj", cnpj), Map.entry("dataNascimento", "1990-01-01"),
+                Map.entry("descricao", "Cortes"), Map.entry("endereco", endereco()),
+                Map.entry("tipoEstabelecimento", "ESTABELECIMENTO"), Map.entry("especialidades", List.of("Cabelo")),
+                Map.entry("servicos", List.of(Map.of("nome", "Corte", "preco", "80", "duracao", "60")))), null, esperado);
     }
 
     private Conta entrar(String nome) throws IOException, InterruptedException {

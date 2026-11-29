@@ -151,11 +151,11 @@ class AuthControllerLimiteTentativasTest {
 
     private static final String CLIENTE = """
             {"nome":"Ana","email":"ana@teste.com","senha":"Senha1234","telefone":"62999990000",
-             "cpf":"12345678901","dataNascimento":"1995-05-05","genero":"FEMININO"}""";
+             "cpf":"52998224725","dataNascimento":"1995-05-05","genero":"FEMININO"}""";
 
     private static final String EMPRESA = """
             {"nome":"Estúdio","email":"estudio@teste.com","senha":"Senha1234","telefone":"62999990000",
-             "tipoEstabelecimento":"ESTABELECIMENTO"}""";
+             "cnpj":"11222333000181","dataNascimento":"1990-01-01","tipoEstabelecimento":"ESTABELECIMENTO"}""";
 
     private ResultActions cadastrar(String ip, String tipo, String corpo) throws Exception {
         return mockMvc.perform(post("/api/auth/registro/" + tipo)
@@ -216,6 +216,54 @@ class AuthControllerLimiteTentativasTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.erro").value("VALIDACAO"))
                 .andExpect(jsonPath("$.erros['servicos[0].nome']").value("Nome do serviço é obrigatório"));
+
+        verify(authService, never()).registrarEmpresa(any());
+    }
+
+    // ---------- cadastro: CPF, CNPJ e idade mínima (RN09) ----------
+
+    @Test
+    @DisplayName("Cadastro de cliente com CPF inválido e menor de idade: 400 com os dois campos e nada é cadastrado")
+    void clienteComCpfInvalidoEMenorDeIdade400() throws Exception {
+        String corpo = """
+                {"nome":"Ana","email":"ana-menor@teste.com","senha":"Senha1234","telefone":"62999990000",
+                 "cpf":"12345678901","dataNascimento":"%s","genero":"FEMININO"}"""
+                .formatted(java.time.LocalDate.now().minusYears(17));
+
+        cadastrar("10.0.10.1", "cliente", corpo)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erro").value("VALIDACAO"))
+                .andExpect(jsonPath("$.erros.cpf").value("CPF inválido"))
+                .andExpect(jsonPath("$.erros.dataNascimento").value("É preciso ter pelo menos 18 anos"));
+
+        verify(authService, never()).registrarCliente(any());
+    }
+
+    @Test
+    @DisplayName("Cadastro de estúdio sem CPF, sem CNPJ e sem nascimento: 400 com os campos e nada é cadastrado")
+    void estudioSemDocumentoESemNascimento400() throws Exception {
+        String corpo = """
+                {"nome":"Estúdio","email":"estudio-sem-doc@teste.com","senha":"Senha1234","telefone":"62999990000",
+                 "tipoEstabelecimento":"ESTABELECIMENTO"}""";
+
+        cadastrar("10.0.11.1", "empresa", corpo)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros.documentoInformado").value("Informe o CPF ou o CNPJ"))
+                .andExpect(jsonPath("$.erros.dataNascimento").value("Data de nascimento é obrigatória"));
+
+        verify(authService, never()).registrarEmpresa(any());
+    }
+
+    @Test
+    @DisplayName("Cadastro de estúdio com CNPJ inválido: 400 no campo cnpj e nada é cadastrado")
+    void estudioComCnpjInvalido400() throws Exception {
+        String corpo = """
+                {"nome":"Estúdio","email":"estudio-cnpj@teste.com","senha":"Senha1234","telefone":"62999990000",
+                 "cnpj":"12345678000199","dataNascimento":"1990-01-01","tipoEstabelecimento":"ESTABELECIMENTO"}""";
+
+        cadastrar("10.0.12.1", "empresa", corpo)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.erros.cnpj").value("CNPJ inválido"));
 
         verify(authService, never()).registrarEmpresa(any());
     }

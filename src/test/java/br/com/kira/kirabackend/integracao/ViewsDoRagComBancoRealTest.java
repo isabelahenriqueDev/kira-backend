@@ -235,7 +235,7 @@ class ViewsDoRagComBancoRealTest {
     private Conta novoEstudio(String nome, String cnpj) throws Exception {
         esperar(201, "POST", "/api/auth/registro/empresa", Map.of(
                 "nome", nome, "email", nome + "@example.com", "senha", SENHA, "telefone", "62999990001",
-                "cnpj", cnpj, "descricao", "Cortes", "endereco", endereco(),
+                "cnpj", cnpj, "dataNascimento", "1990-01-01", "descricao", "Cortes", "endereco", endereco(),
                 "tipoEstabelecimento", "ESTABELECIMENTO",
                 "servicos", List.of(Map.of("nome", "Corte", "preco", "80", "duracao", "60"))), null);
         Conta estudio = entrar(nome);
