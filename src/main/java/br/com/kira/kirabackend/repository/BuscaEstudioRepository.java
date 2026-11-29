@@ -22,8 +22,9 @@ public class BuscaEstudioRepository {
 
     public record Linha(UUID id, BigDecimal menorPreco, Double media, long total, Double distanciaKm) {}
 
-    private static final String SEM_ACENTO_INICIO = "translate(lower(";
-    private static final String SEM_ACENTO_FIM = "), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc')";
+    // Visíveis no pacote: a lista de contas do admin (AdminUsuarioRepository) busca do mesmo jeito
+    static final String SEM_ACENTO_INICIO = "translate(lower(";
+    static final String SEM_ACENTO_FIM = "), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc')";
     private static final String CONTEM_TEXTO = SEM_ACENTO_FIM + " LIKE :texto ESCAPE '\\'";
 
     private static final String BASE = """
@@ -137,7 +138,7 @@ public class BuscaEstudioRepository {
     }
 
     // Sem acento e sem maiúscula, e com os curingas do LIKE valendo como texto comum. Em branco vira filtro vazio.
-    private static String padraoContem(String valor) {
+    static String padraoContem(String valor) {
         if (valor == null || valor.isBlank()) {
             return null;
         }
