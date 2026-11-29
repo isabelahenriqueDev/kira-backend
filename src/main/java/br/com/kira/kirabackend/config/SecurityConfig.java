@@ -60,7 +60,11 @@ public class SecurityConfig {
                 // Sem token, ou com token vencido, é 401: é o sinal para o app renovar a sessão.
                 // O 403 fica para quem está logado, mas não tem permissão.
                 .exceptionHandling(erros -> erros
-                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                        // O padrão do Spring manda o 403 para /error, onde o token não é lido de novo:
+                        // o pedido chegava lá sem login e a resposta saía 401. Aqui o 403 sai direto
+                        .accessDeniedHandler((pedido, resposta, erro) ->
+                                resposta.setStatus(HttpStatus.FORBIDDEN.value())))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
