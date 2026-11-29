@@ -1,5 +1,6 @@
 package br.com.kira.kirabackend.security;
 
+import br.com.kira.kirabackend.observer.ContaBloqueadaEvent;
 import br.com.kira.kirabackend.observer.SenhaRedefinidaEvent;
 import br.com.kira.kirabackend.repository.UsuarioRepository;
 import org.junit.jupiter.api.DisplayName;
@@ -87,6 +88,43 @@ class ConexoesAoVivoTest {
 
         // Só o frame da troca de senha foi enviado: a da Bia segue aberta e a da Ana já não é acompanhada
         verify(saida, times(1)).send(any());
+    }
+
+    @Test
+    @DisplayName("Bloqueio da conta encerra na hora todas as conexões dela, e só as dela")
+    void bloqueioEncerraConexoesDaConta() {
+        UUID bia = UUID.randomUUID();
+        conexoes.registrar("ana-celular", ana, depois);
+        conexoes.registrar("ana-computador", ana, depois);
+        conexoes.registrar("bia-celular", bia, depois);
+
+        conexoes.aoBloquearConta(new ContaBloqueadaEvent(ana));
+
+        ArgumentCaptor<Message<?>> mensagens = ArgumentCaptor.captor();
+        verify(saida, times(2)).send(mensagens.capture());
+        Set<String> encerradas = new HashSet<>();
+        for (Message<?> mensagem : mensagens.getAllValues()) {
+            StompHeaderAccessor erro = StompHeaderAccessor.wrap(mensagem);
+            assertEquals(StompCommand.ERROR, erro.getCommand());
+            // A mesma mensagem da verificação periódica; não começa com "Token", então o app não reconecta
+            assertEquals("Conta desativada", erro.getMessage());
+            encerradas.add(erro.getSessionId());
+        }
+        assertEquals(Set.of("ana-celular", "ana-computador"), encerradas);
+        // Sem esperar a verificação periódica, que é quem consulta o banco
+        verifyNoInteractions(usuarioRepository);
+    }
+
+    @Test
+    @DisplayName("Conexão fechada pelo bloqueio não é encerrada de novo pela verificação seguinte")
+    void bloqueioEncerraUmaVez() {
+        conexoes.registrar("ana-celular", ana, depois);
+        conexoes.aoBloquearConta(new ContaBloqueadaEvent(ana));
+
+        conexoes.verificar();
+
+        verify(saida, times(1)).send(any());
+        verifyNoInteractions(usuarioRepository);
     }
 
     @Test
