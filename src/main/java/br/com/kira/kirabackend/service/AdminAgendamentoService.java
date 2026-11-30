@@ -1,6 +1,5 @@
 package br.com.kira.kirabackend.service;
 
-import br.com.kira.kirabackend.domain.entity.Agendamento;
 import br.com.kira.kirabackend.domain.enums.StatusAgendamento;
 import br.com.kira.kirabackend.dto.response.AdminAgendamentoResponse;
 import br.com.kira.kirabackend.dto.response.AdminContaRefResponse;
@@ -56,17 +55,18 @@ public class AdminAgendamentoService {
      * marcada como lida e ninguém é avisado. Por ser mensagem privada, fica no log qual admin abriu qual conversa.
      */
     public List<MensagemResponse> listarMensagens(UUID agendamentoId, UUID adminId) {
-        // O id que vai para o log é o do agendamento achado no banco, e não o valor que veio no endereço
-        UUID agendamentoLido = agendamentoRepository.findById(agendamentoId)
-                .map(Agendamento::getId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Agendamento não encontrado"));
+        if (!agendamentoRepository.existsById(agendamentoId)) {
+            throw new RecursoNaoEncontradoException("Agendamento não encontrado");
+        }
         // Só a cliente e o estúdio escrevem na conversa: o nome de quem enviou custa no máximo duas consultas a mais
         List<MensagemResponse> mensagens = mensagemRepository.findByAgendamentoIdOrderByDataEnvioAsc(agendamentoId)
                 .stream()
                 .map(MensagemResponse::from)
                 .toList();
-        // Só os ids: o texto das mensagens e os nomes não vão para o log
-        log.info("Conversa do agendamento {} lida pelo admin {}", agendamentoLido, adminId);
+        // Só os ids: o texto das mensagens e os nomes não vão para o log. O id do admin chega junto com o pedido:
+        // sem quebra de linha, ele não consegue abrir uma linha falsa no log (um UUID nunca tem, e isto garante)
+        String quemLeu = String.valueOf(adminId).replaceAll("[\n\r]", "_");
+        log.info("Conversa do agendamento {} lida pelo admin {}", agendamentoId, quemLeu);
         return mensagens;
     }
 

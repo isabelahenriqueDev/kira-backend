@@ -34,7 +34,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -214,14 +213,9 @@ class AdminAgendamentoServiceTest {
         private final UUID agendamentoId = UUID.randomUUID();
         private final UUID adminId = UUID.randomUUID();
 
-        private Agendamento agendamento() {
+        private Mensagem mensagem(Usuario remetente, String conteudo, boolean lida, LocalDateTime enviadaEm) {
             Agendamento agendamento = new Agendamento();
             agendamento.setId(agendamentoId);
-            return agendamento;
-        }
-
-        private Mensagem mensagem(Usuario remetente, String conteudo, boolean lida, LocalDateTime enviadaEm) {
-            Agendamento agendamento = agendamento();
             Mensagem mensagem = new Mensagem();
             mensagem.setId(UUID.randomUUID());
             mensagem.setAgendamento(agendamento);
@@ -249,7 +243,7 @@ class AdminAgendamentoServiceTest {
         @Test
         @DisplayName("Agendamento que não existe: 404, sem consultar as mensagens e sem linha de log")
         void agendamentoInexistente(CapturedOutput saida) {
-            when(agendamentoRepository.findById(agendamentoId)).thenReturn(Optional.empty());
+            when(agendamentoRepository.existsById(agendamentoId)).thenReturn(false);
 
             RecursoNaoEncontradoException erro = assertThrows(RecursoNaoEncontradoException.class,
                     () -> service.listarMensagens(agendamentoId, adminId));
@@ -266,7 +260,7 @@ class AdminAgendamentoServiceTest {
             Empresa bela = estudio();
             Mensagem pergunta = mensagem(ana, TEXTO, false, LocalDateTime.of(2026, 11, 27, 9, 0));
             Mensagem resposta = mensagem(bela, "Pode sim", true, LocalDateTime.of(2026, 11, 27, 9, 5));
-            when(agendamentoRepository.findById(agendamentoId)).thenReturn(Optional.of(agendamento()));
+            when(agendamentoRepository.existsById(agendamentoId)).thenReturn(true);
             when(mensagemRepository.findByAgendamentoIdOrderByDataEnvioAsc(agendamentoId))
                     .thenReturn(List.of(pergunta, resposta));
 
@@ -282,7 +276,7 @@ class AdminAgendamentoServiceTest {
         @Test
         @DisplayName("Agendamento sem mensagens: lista vazia")
         void semMensagens() {
-            when(agendamentoRepository.findById(agendamentoId)).thenReturn(Optional.of(agendamento()));
+            when(agendamentoRepository.existsById(agendamentoId)).thenReturn(true);
             when(mensagemRepository.findByAgendamentoIdOrderByDataEnvioAsc(agendamentoId)).thenReturn(List.of());
 
             assertEquals(List.of(), service.listarMensagens(agendamentoId, adminId));
@@ -292,7 +286,7 @@ class AdminAgendamentoServiceTest {
         @DisplayName("Ler não muda nada: só a consulta das mensagens, sem marcar como lida nem gravar")
         void lerNaoMudaNada() {
             Mensagem naoLida = mensagem(cliente(), TEXTO, false, LocalDateTime.of(2026, 11, 27, 9, 0));
-            when(agendamentoRepository.findById(agendamentoId)).thenReturn(Optional.of(agendamento()));
+            when(agendamentoRepository.existsById(agendamentoId)).thenReturn(true);
             when(mensagemRepository.findByAgendamentoIdOrderByDataEnvioAsc(agendamentoId))
                     .thenReturn(List.of(naoLida));
 
@@ -302,14 +296,14 @@ class AdminAgendamentoServiceTest {
             assertFalse(naoLida.getLida());
             verify(mensagemRepository).findByAgendamentoIdOrderByDataEnvioAsc(agendamentoId);
             verifyNoMoreInteractions(mensagemRepository);
-            verify(agendamentoRepository).findById(agendamentoId);
+            verify(agendamentoRepository).existsById(agendamentoId);
             verifyNoMoreInteractions(agendamentoRepository);
         }
 
         @Test
         @DisplayName("Fica no log qual admin abriu qual conversa, sem o texto das mensagens nem os nomes")
         void registraNoLog(CapturedOutput saida) {
-            when(agendamentoRepository.findById(agendamentoId)).thenReturn(Optional.of(agendamento()));
+            when(agendamentoRepository.existsById(agendamentoId)).thenReturn(true);
             when(mensagemRepository.findByAgendamentoIdOrderByDataEnvioAsc(agendamentoId)).thenReturn(List.of(
                     mensagem(cliente(), TEXTO, false, LocalDateTime.of(2026, 11, 27, 9, 0)),
                     mensagem(estudio(), "Pode sim", false, LocalDateTime.of(2026, 11, 27, 9, 5))));
