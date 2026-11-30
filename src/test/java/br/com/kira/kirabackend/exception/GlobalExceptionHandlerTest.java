@@ -3,6 +3,7 @@ package br.com.kira.kirabackend.exception;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.MethodParameter;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -142,6 +143,17 @@ class GlobalExceptionHandlerTest {
         assertEquals("Os dados foram alterados por outra operação. Tente novamente", corpo.mensagem());
         assertFalse(corpo.mensagem().contains("Cliente"));
         assertEquals("/api/teste", corpo.path());
+    }
+
+    @Test
+    @DisplayName("Pedido desfeito pelo banco para destravar outro responde o mesmo 409, e não erro interno")
+    void pedidoDesfeitoPeloBanco() {
+        ResponseEntity<GlobalExceptionHandler.ErroResponse> resposta = handler.handleGravacaoDesatualizada(
+                new CannotAcquireLockException("ERROR: deadlock detected"), request);
+
+        assertEquals(HttpStatus.CONFLICT, resposta.getStatusCode());
+        assertEquals("DADOS_DESATUALIZADOS", resposta.getBody().erro());
+        assertFalse(resposta.getBody().mensagem().contains("deadlock"));
     }
 
     @Test

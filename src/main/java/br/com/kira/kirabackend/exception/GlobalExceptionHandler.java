@@ -3,7 +3,7 @@ package br.com.kira.kirabackend.exception;
 import br.com.kira.kirabackend.util.KiraTimeZone;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.dao.ConcurrencyFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -200,11 +200,13 @@ public class GlobalExceptionHandler {
                         null));
     }
 
-    // A conta mudou entre a leitura e a gravação deste pedido (outro pedido da pessoa, ou uma ação do admin):
-    // nada foi gravado, e repetir o pedido já lê os dados de agora
-    @ExceptionHandler(OptimisticLockingFailureException.class)
+    // Dois pedidos mexeram nos mesmos dados ao mesmo tempo. Ou a conta mudou entre a leitura e a gravação deste
+    // pedido (outro pedido da pessoa, ou uma ação do admin), ou o banco desfez este pedido para destravar os dois
+    // (o admin trocando a senha enquanto a pessoa usa o link de recuperação). Nada foi gravado, e repetir o
+    // pedido já lê os dados de agora
+    @ExceptionHandler(ConcurrencyFailureException.class)
     public ResponseEntity<ErroResponse> handleGravacaoDesatualizada(
-            OptimisticLockingFailureException ex,
+            ConcurrencyFailureException ex,
             HttpServletRequest request) {
         return resposta(HttpStatus.CONFLICT, "DADOS_DESATUALIZADOS",
                 "Os dados foram alterados por outra operação. Tente novamente", request);
