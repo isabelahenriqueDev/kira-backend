@@ -2,16 +2,15 @@ package br.com.kira.kirabackend.service;
 
 import br.com.kira.kirabackend.domain.enums.StatusAgendamento;
 import br.com.kira.kirabackend.dto.response.AdminIndicadoresResponse;
-import br.com.kira.kirabackend.exception.RegraDeNegocioException;
 import br.com.kira.kirabackend.repository.AdminIndicadoresRepository;
 import br.com.kira.kirabackend.repository.AdminIndicadoresRepository.Totais;
+import br.com.kira.kirabackend.service.ListaAdmin.Periodo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -26,15 +25,11 @@ public class AdminIndicadoresService {
     /** Sem datas, conta tudo. Com uma só, o outro lado do período fica aberto. */
     @Transactional(readOnly = true)
     public AdminIndicadoresResponse gerar(LocalDate dataInicio, LocalDate dataFim) {
-        if (dataInicio != null && dataFim != null && dataFim.isBefore(dataInicio)) {
-            throw new RegraDeNegocioException("A data de fim deve ser igual ou posterior à data de início");
-        }
-        LocalDateTime inicio = dataInicio == null ? null : dataInicio.atStartOfDay();
-        // A meia-noite seguinte ao último dia fica de fora: ela é do dia seguinte
-        LocalDateTime fim = dataFim == null ? null : dataFim.plusDays(1).atStartOfDay();
+        Periodo periodo = ListaAdmin.periodo(dataInicio, dataFim);
 
-        Totais totais = repository.totais(inicio, fim);
-        Map<StatusAgendamento, Long> porStatus = porStatus(repository.agendamentosPorStatus(inicio, fim));
+        Totais totais = repository.totais(periodo.inicio(), periodo.fim());
+        Map<StatusAgendamento, Long> porStatus =
+                porStatus(repository.agendamentosPorStatus(periodo.inicio(), periodo.fim()));
         long totalAgendamentos = porStatus.values().stream().mapToLong(Long::longValue).sum();
 
         return new AdminIndicadoresResponse(

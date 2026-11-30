@@ -7,7 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/** O que as listas de agendamentos e de avaliações do admin têm em comum: a página e o período. */
+/** O que as consultas do admin têm em comum: a página das listas e o período. */
 final class ListaAdmin {
 
     private static final int TAMANHO_MAXIMO = 100;

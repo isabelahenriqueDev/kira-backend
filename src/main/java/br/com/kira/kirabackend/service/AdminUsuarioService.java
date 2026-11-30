@@ -36,7 +36,6 @@ import java.util.UUID;
 @PreAuthorize("hasRole('ADMIN')")
 public class AdminUsuarioService {
 
-    static final int TAMANHO_MAXIMO = 100;
     // Nome e e-mail têm no máximo 150 caracteres no banco: um texto maior não encontraria nada
     private static final int MAXIMO_NA_BUSCA = 150;
 
@@ -50,13 +49,11 @@ public class AdminUsuarioService {
         validar(filtro, pagina, tamanho);
 
         long total = consultaRepository.contar(filtro);
-        // Lista vazia ou página depois da última: não há o que buscar
-        List<Linha> linhas = (long) pagina * tamanho >= total
-                ? List.of()
-                : consultaRepository.listar(filtro, pagina, tamanho);
-        int paginas = (int) Math.ceil((double) total / tamanho);
+        List<Linha> linhas = ListaAdmin.temItens(total, pagina, tamanho)
+                ? consultaRepository.listar(filtro, pagina, tamanho)
+                : List.of();
         List<AdminUsuarioResumoResponse> itens = linhas.stream().map(AdminUsuarioService::paraResumo).toList();
-        return new PaginaResponse<>(itens, pagina, tamanho, total, paginas);
+        return ListaAdmin.pagina(itens, pagina, tamanho, total);
     }
 
     @Transactional(readOnly = true)
@@ -128,12 +125,7 @@ public class AdminUsuarioService {
     }
 
     private static void validar(AdminUsuarioFiltro filtro, int pagina, int tamanho) {
-        if (pagina < 0) {
-            throw new RegraDeNegocioException("A página não pode ser negativa");
-        }
-        if (tamanho < 1 || tamanho > TAMANHO_MAXIMO) {
-            throw new RegraDeNegocioException("O tamanho da página deve ser de 1 a " + TAMANHO_MAXIMO);
-        }
+        ListaAdmin.validarPagina(pagina, tamanho);
         if (filtro.busca() != null && filtro.busca().length() > MAXIMO_NA_BUSCA) {
             throw new RegraDeNegocioException("O texto da busca deve ter no máximo " + MAXIMO_NA_BUSCA + " caracteres");
         }

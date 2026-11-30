@@ -122,6 +122,16 @@ class AdminIndicadoresServiceTest {
     }
 
     @Test
+    @DisplayName("Data no último dia que o Java aceita: recusa com 400, em vez de estourar ao somar o dia do fim")
+    void dataForaDoCalendario() {
+        RegraDeNegocioException erro = assertThrows(RegraDeNegocioException.class,
+                () -> service.gerar(null, LocalDate.MAX));
+
+        assertEquals("As datas devem estar entre os anos 1 e 9999", erro.getMessage());
+        verifyNoInteractions(repository);
+    }
+
+    @Test
     @DisplayName("Todos os status de agendamento aparecem, na ordem do enum, com zero nos que não têm nenhum")
     void todosOsStatus() {
         noPeriodo(null, null, SEM_NADA, Map.of(StatusAgendamento.CONCLUIDO, 7L, StatusAgendamento.PENDENTE, 3L));
