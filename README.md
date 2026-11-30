@@ -275,6 +275,8 @@ Não existe cadastro público de admin. Ao subir, a API cria a conta se ela aind
 
 Todas em `/api/admin`, só para o admin: sem login respondem `401` e, para conta comum, `403`.
 
+Para quem vai consumir estas rotas no front (uma pessoa ou uma IA), o guia completo está em [`docs/api-admin.md`](docs/api-admin.md): como entrar e renovar a sessão, cada rota com parâmetros e exemplo de resposta, o formato dos erros e os tipos em TypeScript.
+
 | Rota | O que faz |
 |---|---|
 | `GET /indicadores` | Totais de clientes e estúdios, agendamentos por status, avaliações e verificações em análise. `dataInicio` e `dataFim` (opcionais) filtram pela data de criação. |

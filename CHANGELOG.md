@@ -19,6 +19,7 @@ Mudanças que entrarem na `main` a partir daqui são registradas nesta seção.
   registrada no log.
 - Admin bloqueia, desbloqueia e troca a senha de contas de cliente e de estúdio.
 - Tela de teste das rotas de admin em `/painel-admin`, desligada por padrão (`KIRA_ADMIN_PAINEL_TESTE`).
+- Guia da API do admin para o front em `docs/api-admin.md`, com exemplos de resposta e os tipos em TypeScript.
 
 ### Alterado
 
