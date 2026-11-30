@@ -876,24 +876,40 @@ dialog h2 { margin-bottom: 8px; }
     return new ErroDeApi(resposta.status, mensagem);
   }
 
-  // Uma renovação por vez: cada refresh troca o refresh token, e uma segunda chamada com o antigo falharia
+  // Uma renovação por vez: cada refresh troca o refresh token, e uma segunda chamada com o antigo falharia.
+  // A que está em andamento só serve à sessão que a pediu: se o admin saiu e entrou de novo, a sessão nova
+  // faz a própria renovação
   let renovacao = null;
 
   function renovarSessao() {
-    if (!renovacao) {
-      renovacao = trocarTokens().finally(() => {
-        renovacao = null;
+    if (!renovacao || renovacao.de !== sessao.refreshToken) {
+      const esta = { de: sessao.refreshToken, promessa: null };
+      esta.promessa = trocarTokens().finally(() => {
+        if (renovacao === esta) {
+          renovacao = null;
+        }
       });
+      renovacao = esta;
     }
-    return renovacao;
+    return renovacao.promessa;
   }
 
   async function trocarTokens() {
-    const resposta = await pedir('POST', '/api/auth/refresh', { refreshToken: sessao.refreshToken });
-    if (!resposta.ok) {
+    const usado = sessao.refreshToken;
+    const resposta = await pedir('POST', '/api/auth/refresh', { refreshToken: usado });
+    const dados = resposta.ok ? await resposta.json() : null;
+    // Enquanto a renovação esperava, o admin pode ter saído ou entrado de novo: os tokens que chegaram agora
+    // não são da sessão que está na página. Guardá-los traria de volta a sessão que ele encerrou, então o
+    // refresh token novo é encerrado na API e nada é gravado
+    if (!sessao || sessao.refreshToken !== usado) {
+      if (dados) {
+        await encerrarNaApi(dados.refreshToken);
+      }
+      throw new SessaoEncerrada();
+    }
+    if (!dados) {
       throw encerrarSessao('Sessão encerrada');
     }
-    const dados = await resposta.json();
     guardarSessao({ token: dados.token, refreshToken: dados.refreshToken, nome: dados.nome || sessao.nome });
   }
 
@@ -1067,12 +1083,12 @@ dialog h2 { margin-bottom: 8px; }
 
   async function sair() {
     const refreshToken = sessao && sessao.refreshToken;
-    botaoSair.disabled = true;
+    // A sessão sai da página antes de a API responder: uma renovação que chegue nesse meio-tempo já não
+    // encontra sessão para atualizar (ver trocarTokens)
+    encerrarSessao('');
     if (refreshToken) {
       await encerrarNaApi(refreshToken);
     }
-    botaoSair.disabled = false;
-    encerrarSessao('');
   }
 
   /** Apaga a sessão e os dados da tela e volta para o login. Devolve o erro que interrompe quem chamou. */
@@ -1554,8 +1570,9 @@ dialog h2 { margin-bottom: 8px; }
     const conta = detalhe.conta;
     det.erro.textContent = '';
     const confirmado = await confirmar(pergunta, rotuloDoSim, perigosa);
-    // Enquanto a pergunta estava aberta, a sessão pode ter acabado ou a conta do detalhe ter mudado
-    if (!confirmado || detalhe.conta !== conta) {
+    // Enquanto a pergunta estava aberta, a sessão pode ter acabado ou a conta do detalhe ter mudado.
+    // Pelo id: o detalhe recarregado traz outro objeto para a mesma conta, e a ação confirmada continua valendo
+    if (!confirmado || !detalhe.conta || detalhe.conta.id !== conta.id) {
       return;
     }
     limparAviso();
