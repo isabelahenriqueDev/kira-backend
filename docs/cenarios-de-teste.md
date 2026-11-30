@@ -182,3 +182,56 @@ Body do CHE-05 e do CHE-07:
 ```json
 { "codigo": "123456" }
 ```
+
+---
+
+## Administração
+
+Rotas de `/api/admin`, só para a conta de admin, que é criada na subida da API com `KIRA_ADMIN_EMAIL`,
+`KIRA_ADMIN_NOME` e `KIRA_ADMIN_SENHA` (ver "Administração" no README). Os testes automatizados cobrem estas
+rotas com o banco real (`Admin*ComBancoRealTest`, `CriacaoAdminInicialComBancoRealTest`) e pela tela de teste,
+com Playwright (`e2e/`).
+
+Pré-condição: API no ar com as três variáveis do admin e `KIRA_ADMIN_PAINEL_TESTE=true`; a cliente
+"José Conceição" e o estúdio "Estúdio Manual" cadastrados; um agendamento entre os dois com uma mensagem de
+cada lado, concluído pelo estúdio e avaliado pela cliente com nota 2. Do ADM-05 em diante, os pedidos levam o
+token do admin, salvo indicação.
+
+| ID | Cenário | Request | Esperado | Resultado |
+|---|---|---|---|---|
+| ADM-01 | Rota de admin sem token | `GET /api/admin/indicadores` sem `Authorization` | 401 | 29/11/2026 ✅ |
+| ADM-02 | Cliente logada chama rota de admin | `GET /api/admin/usuarios` com o token da cliente | 403, sem dados | 29/11/2026 ✅ |
+| ADM-03 | Estúdio logado tenta bloquear uma conta | `PATCH /api/admin/usuarios/{clienteId}/bloquear` com o token do estúdio | 403 | 29/11/2026 ✅ |
+| ADM-04 | Admin criado na subida entra pelo login comum | `POST /api/auth/login` com `KIRA_ADMIN_EMAIL` e `KIRA_ADMIN_SENHA` | 200 e `"tipo": "ADMIN"` | 29/11/2026 ✅ |
+| ADM-05 | Indicadores sem período | `GET /api/admin/indicadores` com o token do admin | 200 com `usuarios`, `agendamentosPorStatus`, `avaliacoes` e `verificacoesEmAnalise` | 29/11/2026 ✅ |
+| ADM-06 | Período com o fim antes do início | `GET /api/admin/indicadores?dataInicio=2026-11-10&dataFim=2026-11-09` | 400 | 29/11/2026 ✅ |
+| ADM-07 | Busca por nome sem acento e sem maiúscula | `GET /api/admin/usuarios?busca=jose conceicao` | A lista traz "José Conceição" | 29/11/2026 ✅ |
+| ADM-08 | Filtros de tipo e de ativo | `GET /api/admin/usuarios?tipo=EMPRESA&ativo=true` | 200; só estúdios ativos | 29/11/2026 ✅ |
+| ADM-09 | Detalhe da cliente | `GET /api/admin/usuarios/{clienteId}` | 200; documento mascarado, sem senha, totais da conta | 29/11/2026 ✅ |
+| ADM-10 | Detalhe de conta que não existe | `GET /api/admin/usuarios/{id inexistente}` | 404 | 29/11/2026 ✅ |
+| ADM-11 | Dados do estúdio | `GET /api/admin/estudios/{estudioId}` | 200 com serviços, horários e nota média; sem comissão | 29/11/2026 ✅ |
+| ADM-12 | Agendamentos de uma conta | `GET /api/admin/agendamentos?usuarioId={clienteId}` | 200; o agendamento concluído, sem as observações | 29/11/2026 ✅ |
+| ADM-13 | Conversa do agendamento, sem marcar como lida | `GET /api/admin/agendamentos/{id}/mensagens`; antes e depois, `GET /api/mensagens/conversas` com o token da cliente | 200 com as mensagens em ordem; as não lidas da cliente continuam iguais | 29/11/2026 ✅ |
+| ADM-14 | Avaliações por nota e por conta | `GET /api/admin/avaliacoes?nota=2&usuarioId={estudioId}` | 200; a avaliação de nota 2 | 29/11/2026 ✅ |
+| ADM-15 | Bloquear a cliente | `PATCH /api/admin/usuarios/{clienteId}/bloquear`; depois, o login dela e uma rota com o token que ela já tinha | 204; login 401; token antigo 401 | 29/11/2026 ✅ |
+| ADM-16 | Bloquear de novo | `PATCH /api/admin/usuarios/{clienteId}/bloquear` | 400 "Esta conta já está bloqueada" | 29/11/2026 ✅ |
+| ADM-17 | Desbloquear | `PATCH /api/admin/usuarios/{clienteId}/desbloquear`; depois, o login com a mesma senha | 204; login 200 | 29/11/2026 ✅ |
+| ADM-18 | Trocar a senha por uma curta | `PATCH /api/admin/usuarios/{clienteId}/senha` com `{"novaSenha": "curta"}` | 400 | 29/11/2026 ✅ |
+| ADM-19 | Trocar a senha da cliente | `PATCH /api/admin/usuarios/{clienteId}/senha` com `{"novaSenha": "DefinidaPeloAdmin77"}`; depois, login com a antiga, com a nova e uma rota com o token de antes | 204; antiga 401; nova 200; token de antes 401 | 29/11/2026 ✅ |
+| ADM-20 | Admin tenta bloquear a própria conta | `PATCH /api/admin/usuarios/{adminId}/bloquear` | 400 "Não é possível bloquear uma conta de administrador" | 29/11/2026 ✅ |
+| ADM-21 | Cadastro público tentando virar admin | `POST /api/auth/registro/cliente` com os campos a mais `"tipo": "ADMIN"` e `"nivelAcesso"`; depois, login e uma rota de admin | 201; login com `"tipo": "CLIENTE"`; rota de admin 403 | 29/11/2026 ✅ |
+| ADM-22 | Tela de teste ligada | `GET /painel-admin` sem `Authorization`, com `KIRA_ADMIN_PAINEL_TESTE=true` | 200, HTML, com `Content-Security-Policy` | 29/11/2026 ✅ |
+
+Body do ADM-19 (no ADM-18, `"curta"` no lugar da senha):
+
+```json
+{ "novaSenha": "DefinidaPeloAdmin77" }
+```
+
+Observações:
+
+- O 401 e o 403 das rotas de admin vêm sem corpo, como o 401 das outras rotas.
+- No ADM-19, o token "de antes" foi emitido pelo menos um segundo antes da troca: o JWT não guarda frações de
+  segundo, e um token emitido no mesmo segundo da troca continua valendo até vencer.
+- Cada ação do ADM-13, ADM-15, ADM-17 e ADM-19 deixou uma linha no log com o id do admin e o da conta (ou do
+  agendamento), sem nome, e-mail, senha nem o texto das mensagens.
