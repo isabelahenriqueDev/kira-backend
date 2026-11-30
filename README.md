@@ -63,6 +63,8 @@ Com a API no ar:
 - Swagger: <http://localhost:8081/swagger-ui.html>
 - Status da aplicação: <http://localhost:8081/actuator/health>
 
+Para entrar como admin, não há usuário e senha padrão: você os define no `.env` (ver [Usuário e senha do admin](#usuário-e-senha-do-admin)).
+
 As tabelas são criadas e atualizadas automaticamente pelo Hibernate (`ddl-auto: update`).
 
 Para usar a verificação de identidade e a ordem do Provador, suba também o kira-ai (outro repositório, na pasta `../kira-ai`):
@@ -233,6 +235,32 @@ openssl rand -hex 64
 ```
 
 ## Administração
+
+### Usuário e senha do admin
+
+**Não existe usuário e senha padrão de admin.** O código não traz nenhuma conta de admin pronta: quem roda a API escolhe o e-mail e a senha no próprio `.env`, e a API cria a conta ao subir.
+
+1. No `.env`, preencha as três variáveis com os valores que quiser (o `.env.example` traz só os nomes):
+
+   ```
+   KIRA_ADMIN_EMAIL=admin@exemplo.com
+   KIRA_ADMIN_NOME=Administradora
+   KIRA_ADMIN_SENHA=uma-senha-de-8-ou-mais
+   ```
+
+2. Suba a API (`./mvnw spring-boot:run`). O log mostra `Conta de admin criada`, com o e-mail mascarado.
+3. Entre com esse e-mail e essa senha em `POST /api/auth/login` (ou na [tela de teste](#tela-de-teste)). A resposta traz `"tipo": "ADMIN"`.
+
+Se o login do admin não funcionar, confira nesta ordem:
+
+| O que aconteceu | Por quê | O que fazer |
+|---|---|---|
+| Nenhuma linha sobre admin no log da subida | As três variáveis estão vazias: nenhum admin é criado | Preencher as três no `.env` e subir de novo |
+| O log diz `Conta de admin não criada: falta definir ...` ou aponta um valor inválido | Só parte delas foi preenchida, o e-mail não é um e-mail ou a senha tem menos de 8 caracteres | Corrigir a variável que o log aponta e subir de novo |
+| O log diz `Conta de admin já existe (...): nada foi alterado` e a senha nova não entra | Mudar `KIRA_ADMIN_SENHA` não troca a senha de um admin que já existe | Entrar com a senha de quando a conta foi criada e trocá-la em `PATCH /api/auth/senha` |
+| O log diz `Conta de admin não criada: o e-mail ... já é de uma conta que não é de admin` | Já existe cliente ou estúdio com esse e-mail, e a conta não é promovida | Usar outro e-mail em `KIRA_ADMIN_EMAIL` |
+
+A conta `admin.e2e@example.com` com a senha `SenhaAdminE2E123` **não vale aqui**: ela só existe no banco descartável dos testes de ponta a ponta (pasta `e2e/`, arquivo `ambiente/config.mjs`), criado e apagado por eles.
 
 ### Conta de admin
 
