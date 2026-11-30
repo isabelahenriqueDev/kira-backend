@@ -7,6 +7,27 @@ publicadas: as mudanças estão agrupadas pela semana em que entraram na `main`,
 
 Mudanças que entrarem na `main` a partir daqui são registradas nesta seção.
 
+### Adicionado
+
+- Conta de admin criada na subida da API, se ainda não existir, a partir de `KIRA_ADMIN_EMAIL`, `KIRA_ADMIN_NOME` e
+  `KIRA_ADMIN_SENHA`.
+- Rotas do admin em `/api/admin`: indicadores com filtro de período, lista de usuários com busca, filtros e paginação,
+  e detalhe da conta com os totais dela, sem senha e com o documento mascarado.
+- Admin consulta todos os agendamentos e avaliações, com filtros e paginação, e os dados de cada estúdio (serviços,
+  funcionárias, horários e nota média).
+- Admin lê a conversa de um agendamento para atender suporte, sem marcar mensagens como lidas e com a consulta
+  registrada no log.
+- Admin bloqueia, desbloqueia e troca a senha de contas de cliente e de estúdio.
+- Tela de teste das rotas de admin em `/painel-admin`, desligada por padrão (`KIRA_ADMIN_PAINEL_TESTE`).
+
+### Alterado
+
+- Conta logada sem permissão recebe `403` nas rotas de admin; pela rede, a resposta saía `401`.
+
+### Testes
+
+- Testes de ponta a ponta da tela de teste do admin com Playwright, na pasta `e2e/`.
+
 ## Semana de 23/11 a 29/11/2026
 
 ### Adicionado

@@ -16,6 +16,7 @@ API REST da KIRA, plataforma de agendamento de serviços de beleza. Projeto dese
 - **Provador virtual:** simulação de resultado com IA (Cloudflare Workers AI), condicionada ao consentimento da usuária, que pode ser revogado.
 - **Verificação de identidade:** compara a foto do documento com a selfie pelo kira-verify-ai e guarda só o resultado. Pode ser exigida para agendar e para aparecer na vitrine.
 - **Privacidade (LGPD):** a conta logada baixa uma cópia dos próprios dados (`GET /api/perfil/dados`) e pode excluir a conta confirmando a senha (`DELETE /api/perfil`). A exclusão anonimiza os dados pessoais e mantém o histórico de atendimentos com o nome "Conta excluída".
+- **Administração:** o admin vê os indicadores do sistema, busca as contas, abre o detalhe de cada uma (com os serviços, a equipe e os horários do estúdio), consulta todos os agendamentos e avaliações, bloqueia, desbloqueia e troca a senha de clientes e estúdios, e revisa as verificações de identidade em análise (ver [Administração](#administração)).
 
 > O pagamento é feito no estúdio. O sistema só registra a forma (dinheiro, cartão de crédito ou de débito, ou Pix), informada ao agendar ou ao concluir o atendimento. Não há integração com gateway de pagamento.
 
@@ -25,7 +26,7 @@ API REST da KIRA, plataforma de agendamento de serviços de beleza. Projeto dese
 |---|---|
 | `CLIENTE` | Busca estúdios, agenda serviços, avalia atendimentos e conversa com as empresas. |
 | `EMPRESA` | Gerencia o próprio negócio. Pode ser do tipo `ESTABELECIMENTO` ou `AUTONOMA`. |
-| `ADMIN` | Perfil previsto. As rotas `/api/admin/**` já são restritas a ele, mas ainda não há endpoints administrativos. |
+| `ADMIN` | Administra o sistema pelas rotas `/api/admin/**`, restritas a ele. Não há cadastro público: a conta é criada na subida da API (ver [Administração](#administração)). |
 
 ## Tecnologias
 
@@ -172,6 +173,8 @@ O arquivo `.env` é carregado automaticamente e nunca deve ir para o repositóri
 | Banco (Docker) | `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME` | Sim |
 | Banco (aplicação) | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` | Sim |
 | JWT | `JWT_SECRET`, `JWT_REFRESH_EXPIRATION` | Sim |
+| Conta de admin | `KIRA_ADMIN_EMAIL`, `KIRA_ADMIN_NOME`, `KIRA_ADMIN_SENHA` | Para criar o admin na subida |
+| Tela de teste do admin | `KIRA_ADMIN_PAINEL_TESTE` | Não, o padrão é `false` |
 | E-mail | `MAIL_USERNAME`, `MAIL_PASSWORD` | Para enviar e-mails |
 | Notificações do navegador | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Para usar as notificações |
 | Provador virtual | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` | Para usar o provador |
@@ -228,6 +231,46 @@ Para gerar uma chave JWT forte:
 ```bash
 openssl rand -hex 64
 ```
+
+## Administração
+
+### Conta de admin
+
+Não existe cadastro público de admin. Ao subir, a API cria a conta se ela ainda não existir, com `KIRA_ADMIN_EMAIL`, `KIRA_ADMIN_NOME` e `KIRA_ADMIN_SENHA`:
+
+- com as três vazias, nada é feito; com só parte delas, ou com um valor inválido, nada é criado e o log diz qual variável corrigir, sem mostrar valor nenhum;
+- a senha segue a regra do cadastro (8 caracteres ou mais), é guardada com BCrypt e nunca aparece em log;
+- se já existe uma conta com esse e-mail, nada muda: a conta não é duplicada e a senha dela não é trocada. Mudar `KIRA_ADMIN_SENHA` depois não altera a senha do admin que já existe;
+- o admin entra pelo mesmo `POST /api/auth/login`, que devolve `"tipo": "ADMIN"`.
+
+### Rotas
+
+Todas em `/api/admin`, só para o admin: sem login respondem `401` e, para conta comum, `403`.
+
+| Rota | O que faz |
+|---|---|
+| `GET /indicadores` | Totais de clientes e estúdios, agendamentos por status, avaliações e verificações em análise. `dataInicio` e `dataFim` (opcionais) filtram pela data de criação. |
+| `GET /usuarios` | Lista de contas, da mais nova para a mais antiga. `busca` (nome ou e-mail, até 150 caracteres), `tipo`, `ativo`, `verificacao`, `pagina` e `tamanho`. |
+| `GET /usuarios/{id}` | Dados da conta e os totais dela (agendamentos e avaliações). |
+| `PATCH /usuarios/{id}/bloquear` | A conta deixa de entrar e as sessões abertas caem na hora. Os agendamentos não são cancelados. |
+| `PATCH /usuarios/{id}/desbloquear` | A conta volta a entrar com a senha que já tinha. |
+| `PATCH /usuarios/{id}/senha` | Grava a senha nova (`novaSenha`) e encerra todas as sessões da conta. |
+| `GET /estudios/{id}` | O que é próprio do estúdio: serviços, funcionárias, horários, nota média e quantidade de fotos. |
+| `GET /agendamentos` | Todos os agendamentos, do mais recente para o mais antigo. `status`, `dataInicio` e `dataFim` (dia do atendimento), `usuarioId`, `pagina` e `tamanho`. |
+| `GET /agendamentos/{id}/mensagens` | A conversa do agendamento, da mensagem mais antiga para a mais nova. |
+| `GET /avaliacoes` | Todas as avaliações, da mais nova para a mais antiga. `tipoAvaliador`, `nota`, `dataInicio` e `dataFim`, `usuarioId`, `pagina` e `tamanho`. |
+| `GET /verificacoes/em-analise`, `POST /verificacoes/{id}/aprovar` e `/reprovar` | Revisão manual das verificações de identidade. |
+
+- **LGPD:** as respostas levam só o necessário. Nenhuma traz senha, e o documento sai sempre mascarado (`***.456.789-**`). As observações do agendamento não aparecem para o admin.
+- **Conversas:** o admin lê a conversa de um agendamento para atender um chamado de suporte. É só leitura (não marca mensagem como lida nem avisa ninguém), sempre a partir de um agendamento, e cada consulta fica no log com o id do admin e o do agendamento.
+- **Situação da conta:** `ATIVA`, `BLOQUEADA` ou `EXCLUIDA`. A conta bloqueada e a excluída têm `ativo = false`; a excluída foi anonimizada a pedido da própria pessoa e não pode ser reativada.
+- Bloquear, desbloquear e trocar a senha valem para cliente e estúdio, não para conta de admin (o admin troca a própria senha em `PATCH /api/auth/senha`). Cada ação fica no log com o id do admin e o da conta.
+
+### Tela de teste
+
+Com `KIRA_ADMIN_PAINEL_TESTE=true`, a API serve em <http://localhost:8081/painel-admin> uma tela para testar as rotas acima: um único HTML, que só fala com a própria API e só deixa entrar conta de admin. Não é o app. Desligada (o padrão), a rota responde `404`: deixe assim no servidor.
+
+Os testes de ponta a ponta dessa tela, com Playwright, ficam em [`e2e/`](e2e/README.md).
 
 ## Arquitetura
 
