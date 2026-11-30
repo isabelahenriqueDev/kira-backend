@@ -6,6 +6,7 @@ import org.springframework.core.MethodParameter;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -125,6 +126,22 @@ class GlobalExceptionHandlerTest {
         assertEquals("CNPJ já cadastrado", corpo.mensagem());
         assertEquals("/api/teste", corpo.path());
         assertNull(corpo.erros());
+    }
+
+    @Test
+    @DisplayName("Gravação com dados que já mudaram responde 409 com mensagem fixa, sem o detalhe do Hibernate")
+    void gravacaoDesatualizada() {
+        ResponseEntity<GlobalExceptionHandler.ErroResponse> resposta = handler.handleGravacaoDesatualizada(
+                new ObjectOptimisticLockingFailureException("br.com.kira.kirabackend.domain.entity.Cliente", "id-da-conta"),
+                request);
+
+        assertEquals(HttpStatus.CONFLICT, resposta.getStatusCode());
+        GlobalExceptionHandler.ErroResponse corpo = resposta.getBody();
+        assertEquals(409, corpo.status());
+        assertEquals("DADOS_DESATUALIZADOS", corpo.erro());
+        assertEquals("Os dados foram alterados por outra operação. Tente novamente", corpo.mensagem());
+        assertFalse(corpo.mensagem().contains("Cliente"));
+        assertEquals("/api/teste", corpo.path());
     }
 
     @Test

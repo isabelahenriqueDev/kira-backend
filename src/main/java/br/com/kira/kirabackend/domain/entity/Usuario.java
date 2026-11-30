@@ -52,6 +52,12 @@ public abstract class Usuario implements UserDetails {
     // Quando a senha foi redefinida, em segundos inteiros (como o "iat" do JWT). Nula se nunca mudou
     @Column(name = "senha_alterada_em")
     private LocalDateTime senhaAlteradaEm;
+    // Sobe a cada gravação da conta. Quem leu a conta antes de outra gravação (a edição do perfil que ainda
+    // esperava o endereço, por exemplo) é recusado ao gravar, em vez de levar junto o ativo e a senha de antes
+    // e desfazer um bloqueio, uma troca de senha ou a exclusão. O padrão 0 serve às contas que já existem
+    @Version
+    @Column(nullable = false, columnDefinition = "bigint not null default 0")
+    private long versao;
 
     /**
      * Token emitido antes da última troca de senha: a sessão dele foi encerrada.

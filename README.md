@@ -264,6 +264,7 @@ Todas em `/api/admin`, só para o admin: sem login respondem `401` e, para conta
 - **LGPD:** as respostas levam só o necessário. Nenhuma traz senha, e o documento sai sempre mascarado (`***.456.789-**`). As observações do agendamento não aparecem para o admin.
 - **Conversas:** o admin lê a conversa de um agendamento para atender um chamado de suporte. É só leitura (não marca mensagem como lida nem avisa ninguém), sempre a partir de um agendamento, e cada consulta fica no log com o id do admin e o do agendamento.
 - **Situação da conta:** `ATIVA`, `BLOQUEADA` ou `EXCLUIDA`. A conta bloqueada e a excluída têm `ativo = false`; a excluída foi anonimizada a pedido da própria pessoa e não pode ser reativada.
+- **Gravações ao mesmo tempo:** a conta tem um número de versão (`usuario.versao`). Um pedido que leu a conta antes de um bloqueio, de uma troca de senha ou da exclusão, e só grava depois, recebe `409` com o código `DADOS_DESATUALIZADOS` e não grava nada. Sem isso, ele gravaria por cima os dados de antes e desfaria a ação.
 - Bloquear, desbloquear e trocar a senha valem para cliente e estúdio, não para conta de admin (o admin troca a própria senha em `PATCH /api/auth/senha`). Cada ação fica no log com o id do admin e o da conta.
 
 ### Tela de teste

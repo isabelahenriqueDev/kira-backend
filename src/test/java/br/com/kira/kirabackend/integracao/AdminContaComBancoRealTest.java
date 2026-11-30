@@ -20,6 +20,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.messaging.simp.stomp.StompHeaders;
@@ -31,6 +32,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
@@ -115,6 +118,9 @@ class AdminContaComBancoRealTest {
 
     @Autowired
     private AdminContaService contaService;
+
+    @Autowired
+    private PlatformTransactionManager transacoes;
 
     @MockBean
     private JavaMailSender email;
@@ -536,6 +542,73 @@ class AdminContaComBancoRealTest {
                 String.class, vera.id()));
         assertFalse(ativa(vera));
         assertEquals(senhaGravada, hash(vera));
+    }
+
+    // Os três testes abaixo fazem o papel de uma gravação da própria conta (edição do perfil, troca de foto) que
+    // leu os dados antes da ação do admin e só grava depois. Sem a versão na conta, essa gravação levava junto
+    // o ativo = true e a senha de antes, e desfazia o que o admin tinha acabado de fazer
+
+    @Test
+    @DisplayName("Edição da conta que leu os dados antes do bloqueio é recusada ao gravar: a conta continua bloqueada")
+    void gravacaoAntigaNaoDesfazOBloqueio() throws Exception {
+        Conta zeca = novaCliente("zeca-editando");
+        UUID id = UUID.fromString(zeca.id());
+        TransactionTemplate edicao = new TransactionTemplate(transacoes);
+
+        assertThrows(OptimisticLockingFailureException.class, () -> edicao.executeWithoutResult(status -> {
+            Usuario lida = usuarioRepository.findById(id).orElseThrow();
+            lida.setTelefone("62900000001");
+            bloquearNoMeio(zeca);
+        }));
+
+        assertFalse(ativa(zeca));
+        // Nada da edição recusada foi gravado
+        assertNotEquals("62900000001",
+                jdbc.queryForObject("select telefone from usuario where id = ?::uuid", String.class, zeca.id()));
+        assertEquals(401, entrar(zeca.email(), SENHA).statusCode());
+    }
+
+    @Test
+    @DisplayName("Edição da conta que leu os dados antes da troca de senha é recusada: a senha do admin continua valendo")
+    void gravacaoAntigaNaoDesfazATrocaDeSenha() throws Exception {
+        Conta abel = novaCliente("abel-editando");
+        UUID id = UUID.fromString(abel.id());
+        TransactionTemplate edicao = new TransactionTemplate(transacoes);
+
+        assertThrows(OptimisticLockingFailureException.class, () -> edicao.executeWithoutResult(status -> {
+            Usuario lida = usuarioRepository.findById(id).orElseThrow();
+            lida.setTelefone("62900000002");
+            try {
+                esperar(204, "PATCH", rota(abel, "senha"), novaSenha(SENHA_NOVA), admin.token());
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        }));
+
+        assertTrue(passwordEncoder.matches(SENHA_NOVA, hash(abel)));
+        assertEquals(401, entrar(abel.email(), SENHA).statusCode());
+        assertEquals(200, entrar(abel.email(), SENHA_NOVA).statusCode());
+    }
+
+    @Test
+    @DisplayName("Conta lida antes do bloqueio e gravada depois, fora de transação (troca de foto), também é recusada")
+    void contaLidaAntesNaoDesfazOBloqueio() throws Exception {
+        Conta bento = novaCliente("bento-trocando-foto");
+        Usuario lida = usuarioRepository.findById(UUID.fromString(bento.id())).orElseThrow();
+
+        esperar(204, "PATCH", rota(bento, "bloquear"), null, admin.token());
+        lida.setFotoUrl("foto-enviada-antes-do-bloqueio.jpg");
+
+        assertThrows(OptimisticLockingFailureException.class, () -> usuarioRepository.save(lida));
+        assertFalse(ativa(bento));
+    }
+
+    private void bloquearNoMeio(Conta conta) {
+        try {
+            esperar(204, "PATCH", rota(conta, "bloquear"), null, admin.token());
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     // ---------- quem pode e o que fica no log ----------

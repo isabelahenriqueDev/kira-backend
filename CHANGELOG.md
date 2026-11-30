@@ -23,6 +23,9 @@ Mudanças que entrarem na `main` a partir daqui são registradas nesta seção.
 ### Alterado
 
 - Conta logada sem permissão recebe `403` nas rotas de admin; pela rede, a resposta saía `401`.
+- A conta ganhou um número de versão: uma gravação que leu a conta antes de outra (a edição do perfil em andamento
+  durante um bloqueio, uma troca de senha ou a exclusão) é recusada com `409` (`DADOS_DESATUALIZADOS`), em vez de
+  gravar os dados antigos por cima.
 
 ### Testes
 
