@@ -94,6 +94,9 @@ public class SecurityConfig {
                                 "/swagger-ui/**",
                                 "/v3/api-docs/**"
                         ).permitAll()
+                        // Tela de teste do admin: o HTML não tem dado nenhum, tudo vem de /api/admin com o token.
+                        // Só existe com kira.admin.painel-teste.ativo=true; desligada, este endereço responde 404
+                        .requestMatchers(HttpMethod.GET, "/painel-admin").permitAll()
                         // Sem filtrar por método: senão GET/PUT/DELETE caem no authenticated() e qualquer login passa
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/auth/recuperar-senha").permitAll()

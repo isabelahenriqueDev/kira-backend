@@ -1,0 +1,1985 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Kira: painel de teste do admin</title>
+<link rel="icon" href="data:,">
+<!--
+  Tela de teste das rotas de /api/admin, servida pelo PainelAdminController. Não é o front do produto.
+  Regras deste arquivo (o PainelAdminPaginaTest trava as duas primeiras):
+  1. Nada vem de fora: sem CDN, fonte, imagem ou script externo.
+  2. Dado da API entra como texto (textContent) ou atributo, nunca como HTML: nome, e-mail, comentário e
+     mensagem são escritos por quem usa o app.
+  3. Um bloco de estilo e um de script, sem atributos: o controller libera os dois pelo hash na política
+     de segurança. Estilo ou evento embutido em uma tag (style="", onclick="") é bloqueado pelo navegador.
+-->
+<style>
+:root {
+  color-scheme: light;
+  --fundo: #fff;
+  --fundo-suave: #f4f6f8;
+  --texto: #1c2024;
+  --texto-suave: #57606b;
+  --linha: #d9dde2;
+  --linha-forte: #a9b1bb;
+  --acento: #0b57a4;
+  --acento-escuro: #084784;
+  --acento-suave: #e6eff9;
+  --perigo: #a4281d;
+  --perigo-suave: #fbeceb;
+  --perigo-texto: #7d1d15;
+  --sucesso-suave: #e7f3ea;
+  --sucesso-texto: #14522a;
+  --raio: 4px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html { font-size: 87.5%; }
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.45;
+}
+
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+h1, h2, h3, h4 { margin: 0; line-height: 1.25; }
+h2 { font-size: 1.2rem; font-weight: 650; }
+.secao { margin: 24px 0 8px; }
+h3 { font-size: 1.05rem; font-weight: 650; margin: 20px 0 8px; }
+h4 { font-size: 1rem; font-weight: 600; margin: 16px 0 6px; color: var(--texto-suave); }
+p { margin: 0 0 12px; }
+
+.sr {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+
+/* Topo: nome da ferramenta à esquerda, sessão à direita */
+.topo {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--linha);
+}
+.topo h1 { font-size: 1.05rem; font-weight: 650; }
+.topo h1 span { font-weight: 400; color: var(--texto-suave); }
+.topo-sessao { display: flex; align-items: center; gap: 12px; }
+
+/* Aviso geral: a região fica sempre na página (para o leitor de tela anunciar); vazia, não ocupa espaço */
+.aviso { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 24px; }
+.aviso p { margin: 0; }
+.aviso--ativo { padding: 8px 24px; border-bottom: 1px solid var(--linha); }
+.aviso--sucesso { background: var(--sucesso-suave); color: var(--sucesso-texto); }
+.aviso--erro { background: var(--perigo-suave); color: var(--perigo-texto); }
+
+main { padding: 0 24px 48px; max-width: 1600px; margin: 0 auto; }
+
+/* Controles */
+.botao {
+  font: inherit; min-height: 32px; padding: 4px 12px;
+  border: 1px solid var(--linha-forte); border-radius: var(--raio);
+  background: var(--fundo); color: var(--texto); cursor: pointer; white-space: nowrap;
+}
+.botao:hover:not(:disabled) { background: var(--fundo-suave); }
+.botao:disabled { color: #8b939c; border-color: var(--linha); cursor: not-allowed; }
+.botao--primario { background: var(--acento); border-color: var(--acento); color: #fff; }
+.botao--primario:hover:not(:disabled) { background: var(--acento-escuro); }
+.botao--primario:disabled { background: #b4c4d6; border-color: #b4c4d6; color: #fff; }
+.botao--perigo { border-color: var(--perigo); color: var(--perigo); }
+.botao--perigo:hover:not(:disabled) { background: var(--perigo-suave); }
+.botao--perigo-cheio { background: var(--perigo); border-color: var(--perigo); color: #fff; }
+.botao--perigo-cheio:hover:not(:disabled) { background: var(--perigo-texto); }
+.botao--pequeno { min-height: 28px; padding: 2px 8px; }
+.elo {
+  font: inherit; padding: 0; border: 0; background: none; color: var(--acento);
+  text-align: left; text-decoration: underline; cursor: pointer; overflow-wrap: anywhere;
+}
+
+.campo { display: flex; flex-direction: column; gap: 3px; }
+.campo label { color: var(--texto-suave); font-size: .93rem; }
+.campo--cresce { flex: 1 1 12rem; max-width: 24rem; }
+input, select {
+  font: inherit; min-height: 32px; padding: 4px 8px;
+  border: 1px solid var(--linha-forte); border-radius: var(--raio);
+  background: var(--fundo); color: var(--texto);
+}
+.dica { color: var(--texto-suave); font-size: .93rem; margin: 0; }
+
+/* Estados */
+.estado { color: var(--texto-suave); }
+.vazio { color: var(--texto-suave); padding: 12px 0; }
+.erro {
+  margin: 0 0 12px; padding: 8px 12px;
+  border-radius: var(--raio); background: var(--perigo-suave); color: var(--perigo-texto);
+}
+.erro:empty { display: none; }
+.legenda { color: var(--texto-suave); margin: 0 0 8px; }
+
+/* Entrar */
+.entrar { max-width: 22rem; margin: 10vh auto 0; }
+.entrar h2 { margin-bottom: 6px; }
+.entrar form { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+.entrar .erro { margin: 0; }
+
+/* Abas */
+.abas {
+  display: flex; gap: 4px; overflow-x: auto;
+  margin: 0 -24px 20px; padding: 0 24px;
+  border-bottom: 1px solid var(--linha);
+}
+.aba {
+  font: inherit; font-weight: 500; white-space: nowrap; cursor: pointer;
+  padding: 10px 12px; margin-bottom: -1px;
+  border: 0; border-bottom: 2px solid transparent; background: none; color: var(--texto-suave);
+}
+.aba:hover { color: var(--texto); }
+.aba[aria-selected="true"] { color: var(--texto); border-bottom-color: var(--acento); }
+.aba:focus-visible { outline-offset: -2px; }
+
+/* Filtros e tabelas */
+.filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; margin: 0 0 14px; }
+.filtros .estado { margin: 0 0 6px; }
+.filtro-conta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 12px; }
+
+.rolagem { overflow-x: auto; }
+.rolagem[aria-busy="true"] { opacity: .55; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 7px 10px; border-bottom: 1px solid var(--linha); text-align: left; vertical-align: top; }
+thead th {
+  font-size: .93rem; font-weight: 600; color: var(--texto-suave);
+  border-bottom-color: var(--linha-forte); white-space: nowrap;
+}
+tbody th { font-weight: 400; }
+/* Rótulos e datas não quebram no meio da palavra; nome, e-mail e texto escrito por usuário quebram onde for preciso */
+.livre { min-width: 7rem; overflow-wrap: anywhere; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fixo { white-space: nowrap; }
+.tabela-estreita { width: auto; min-width: 20rem; }
+tr[data-testid="usr-linha"] { cursor: pointer; }
+tr[data-testid="usr-linha"]:hover { background: var(--fundo-suave); }
+/* Linha escolhida: fundo e marca na borda, para não depender só da cor */
+tr[aria-current="true"], tr[aria-current="true"]:hover { background: var(--acento-suave); }
+tr[aria-current="true"] > :first-child { box-shadow: inset 3px 0 0 var(--acento); }
+[data-valor="BLOQUEADA"] { color: var(--perigo); font-weight: 600; }
+[data-valor="EXCLUIDA"] { color: var(--texto-suave); }
+.botoes-da-linha { display: flex; gap: 6px; }
+
+.paginacao { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
+.paginacao-total { margin-left: auto; color: var(--texto-suave); }
+
+/* Indicadores: números em linha, sem caixa em volta de cada um */
+.numeros {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  margin: 0 0 8px; border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha);
+}
+.numeros > div { padding: 12px 16px 12px 0; }
+.numeros dt { color: var(--texto-suave); font-size: .93rem; }
+.numeros dd { margin: 2px 0 0; font-size: 1.7rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+
+/* Lista e painel (detalhe da conta, conversa): lado a lado quando a tabela cabe, um abaixo do outro quando não.
+   A tabela de agendamentos tem mais colunas e só divide a tela com a conversa em monitor largo */
+.dupla { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
+.lateral { min-width: 0; padding-top: 16px; border-top: 1px solid var(--linha-forte); }
+.lateral-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+@media (min-width: 1200px) {
+  .dupla--media.dupla--aberta { grid-template-columns: minmax(0, 1fr) 440px; }
+  .dupla--media > .lateral { padding: 0 0 0 24px; border-top: 0; border-left: 1px solid var(--linha); }
+}
+@media (min-width: 1560px) {
+  .dupla--larga.dupla--aberta { grid-template-columns: minmax(0, 1fr) 440px; }
+  .dupla--larga > .lateral { padding: 0 0 0 24px; border-top: 0; border-left: 1px solid var(--linha); }
+}
+
+.campos { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 16px; margin: 0 0 12px; }
+.campos > div { display: contents; }
+.campos dt { color: var(--texto-suave); }
+.campos dd { margin: 0; overflow-wrap: anywhere; }
+.linha-de-botoes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.senha { display: flex; flex-direction: column; gap: 10px; max-width: 20rem; margin-top: 16px; }
+.senha .botao { align-self: flex-start; }
+.lista-simples { margin: 0 0 12px; padding: 0; list-style: none; }
+.lista-simples li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--linha); }
+.lateral table { font-size: .93rem; }
+.lateral th, .lateral td { padding: 5px 8px 5px 0; }
+
+/* Conversa: transcrição em ordem, com quem enviou escrito em cada mensagem */
+.conversa { max-width: 48rem; margin: 0; padding: 0; list-style: none; }
+.conversa li { padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.conversa-quem { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 0 0 4px; color: var(--texto-suave); font-size: .93rem; }
+.conversa-quem strong { color: var(--texto); font-size: 1rem; }
+.conversa-texto { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Confirmação */
+dialog {
+  width: min(28rem, calc(100vw - 32px)); padding: 20px;
+  border: 0; border-radius: 6px; color: var(--texto);
+  box-shadow: 0 10px 32px rgba(20, 24, 28, .28);
+}
+dialog::backdrop { background: rgba(20, 24, 28, .45); }
+dialog h2 { margin-bottom: 8px; }
+.dialogo-botoes { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<header class="topo">
+  <h1>Kira <span>painel de teste do admin</span></h1>
+  <div class="topo-sessao" id="area-sessao" hidden>
+    <span data-testid="sessao-nome"></span>
+    <button type="button" class="botao" data-testid="sair">Sair</button>
+  </div>
+</header>
+
+<div class="aviso" id="aviso-faixa">
+  <p data-testid="aviso" role="status"></p>
+  <button type="button" class="botao botao--pequeno" data-testid="aviso-fechar" hidden>Fechar</button>
+</div>
+
+<main>
+
+  <section class="entrar" id="tela-login" aria-labelledby="login-titulo">
+    <h2 id="login-titulo">Entrar</h2>
+    <p class="legenda">Tela interna para exercitar as rotas de /api/admin. Só contas de administrador entram.</p>
+    <form data-testid="login-form" novalidate>
+      <div class="campo">
+        <label for="login-email">E-mail</label>
+        <input id="login-email" data-testid="login-email" type="email" autocomplete="username" required>
+      </div>
+      <div class="campo">
+        <label for="login-senha">Senha</label>
+        <input id="login-senha" data-testid="login-senha" type="password" autocomplete="current-password" required>
+      </div>
+      <p class="erro" data-testid="login-erro" role="alert"></p>
+      <button type="submit" class="botao botao--primario" data-testid="login-entrar">Entrar</button>
+    </form>
+  </section>
+
+  <div id="tela-painel" data-testid="painel" hidden>
+
+    <div class="abas" id="abas" role="tablist" aria-label="Partes do painel">
+      <button type="button" class="aba" role="tab" id="aba-indicadores" data-testid="aba-indicadores" aria-controls="painel-indicadores" aria-selected="true">Indicadores</button>
+      <button type="button" class="aba" role="tab" id="aba-usuarios" data-testid="aba-usuarios" aria-controls="painel-usuarios" aria-selected="false" tabindex="-1">Usuários</button>
+      <button type="button" class="aba" role="tab" id="aba-agendamentos" data-testid="aba-agendamentos" aria-controls="painel-agendamentos" aria-selected="false" tabindex="-1">Agendamentos</button>
+      <button type="button" class="aba" role="tab" id="aba-avaliacoes" data-testid="aba-avaliacoes" aria-controls="painel-avaliacoes" aria-selected="false" tabindex="-1">Avaliações</button>
+      <button type="button" class="aba" role="tab" id="aba-verificacoes" data-testid="aba-verificacoes" aria-controls="painel-verificacoes" aria-selected="false" tabindex="-1">Verificações</button>
+    </div>
+
+    <!-- Indicadores -->
+    <section role="tabpanel" id="painel-indicadores" aria-labelledby="aba-indicadores">
+      <form class="filtros" id="ind-filtros" autocomplete="off" novalidate>
+        <div class="campo">
+          <label for="ind-data-inicio">Criado a partir de</label>
+          <input id="ind-data-inicio" data-testid="ind-data-inicio" type="date">
+        </div>
+        <div class="campo">
+          <label for="ind-data-fim">Até</label>
+          <input id="ind-data-fim" data-testid="ind-data-fim" type="date">
+        </div>
+        <button type="submit" class="botao botao--primario" data-testid="ind-aplicar">Aplicar</button>
+        <button type="button" class="botao" data-testid="ind-limpar">Limpar</button>
+        <span class="estado" data-testid="ind-carregando" role="status" hidden>Carregando os indicadores…</span>
+      </form>
+      <p class="erro" data-testid="ind-erro" role="alert"></p>
+      <div id="ind-resultado" hidden>
+        <p class="legenda" data-testid="ind-periodo"></p>
+        <dl class="numeros">
+          <div><dt>Clientes</dt><dd data-testid="ind-clientes"></dd></div>
+          <div><dt>Estúdios</dt><dd data-testid="ind-estudios"></dd></div>
+          <div><dt>Agendamentos</dt><dd data-testid="ind-total-agendamentos"></dd></div>
+          <div><dt>Avaliações</dt><dd data-testid="ind-avaliacoes"></dd></div>
+          <div><dt>Verificações em análise</dt><dd data-testid="ind-verificacoes"></dd></div>
+        </dl>
+        <p class="vazio" data-testid="ind-vazio" hidden>Nenhum registro neste período.</p>
+        <h2 class="secao" id="ind-status-titulo">Agendamentos por status</h2>
+        <table class="tabela-estreita" aria-labelledby="ind-status-titulo">
+          <thead><tr><th scope="col">Status</th><th scope="col" class="num">Quantidade</th></tr></thead>
+          <tbody id="ind-status"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Usuários -->
+    <section role="tabpanel" id="painel-usuarios" aria-labelledby="aba-usuarios" hidden>
+      <div class="dupla dupla--media" id="usr-dupla">
+        <div>
+          <form class="filtros" id="usr-filtros" role="search" autocomplete="off" novalidate>
+            <div class="campo campo--cresce">
+              <label for="usr-busca">Nome ou e-mail</label>
+              <input id="usr-busca" data-testid="usr-busca" type="search" autocomplete="off">
+            </div>
+            <div class="campo">
+              <label for="usr-tipo">Tipo</label>
+              <select id="usr-tipo" data-testid="usr-tipo">
+                <option value="">Todos</option>
+                <option value="CLIENTE">Cliente</option>
+                <option value="EMPRESA">Estúdio</option>
+                <option value="ADMIN">Admin</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="usr-ativo">Acesso</label>
+              <select id="usr-ativo" data-testid="usr-ativo">
+                <option value="">Todas</option>
+                <option value="true">Ativas</option>
+                <option value="false">Bloqueadas ou excluídas</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="usr-verificacao">Verificação</label>
+              <select id="usr-verificacao" data-testid="usr-verificacao">
+                <option value="">Todas</option>
+                <option value="VERIFIED">Verificada</option>
+                <option value="IN_REVIEW">Em análise</option>
+                <option value="REJECTED">Reprovada</option>
+                <option value="PENDING">Pendente</option>
+                <option value="SEM_VERIFICACAO">Sem verificação</option>
+              </select>
+            </div>
+            <button type="submit" class="botao botao--primario" data-testid="usr-buscar">Buscar</button>
+            <span class="estado" data-testid="usr-carregando" role="status" hidden>Carregando as contas…</span>
+          </form>
+          <p class="erro" data-testid="usr-erro" role="alert"></p>
+          <div class="rolagem" data-testid="usr-tabela" hidden>
+            <table>
+              <caption class="sr">Contas</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Nome</th>
+                  <th scope="col">E-mail</th>
+                  <th scope="col">Tipo</th>
+                  <th scope="col">Situação</th>
+                  <th scope="col">Verificação</th>
+                  <th scope="col">Criada em</th>
+                </tr>
+              </thead>
+              <tbody id="usr-corpo"></tbody>
+            </table>
+          </div>
+          <p class="vazio" data-testid="usr-vazio" hidden>Nenhuma conta encontrada com estes filtros.</p>
+          <nav class="paginacao" id="usr-paginacao" aria-label="Páginas das contas" hidden>
+            <button type="button" class="botao" data-testid="usr-anterior">Anterior</button>
+            <span data-testid="usr-pagina"></span>
+            <button type="button" class="botao" data-testid="usr-proxima">Próxima</button>
+            <span class="paginacao-total" data-testid="usr-total"></span>
+          </nav>
+        </div>
+
+        <aside class="lateral" data-testid="det-painel" aria-labelledby="det-titulo" hidden>
+          <div class="lateral-topo">
+            <h2 id="det-titulo" tabindex="-1">Detalhe da conta</h2>
+            <button type="button" class="botao" data-testid="det-fechar">Fechar</button>
+          </div>
+          <p class="estado" data-testid="det-carregando" role="status" hidden>Carregando a conta…</p>
+
+          <div id="det-dados" hidden>
+            <dl class="campos">
+              <div><dt>Nome</dt><dd data-testid="det-nome"></dd></div>
+              <div><dt>E-mail</dt><dd data-testid="det-email"></dd></div>
+              <div><dt>Telefone</dt><dd data-testid="det-telefone"></dd></div>
+              <div><dt>Tipo</dt><dd data-testid="det-tipo"></dd></div>
+              <div id="det-linha-estabelecimento"><dt>Estabelecimento</dt><dd data-testid="det-tipo-estabelecimento"></dd></div>
+              <div><dt>Situação</dt><dd data-testid="det-situacao"></dd></div>
+              <div><dt>Documento</dt><dd data-testid="det-documento"></dd></div>
+              <div><dt>Cidade</dt><dd data-testid="det-cidade"></dd></div>
+              <div><dt>Verificação</dt><dd data-testid="det-verificacao"></dd></div>
+              <div><dt>Criada em</dt><dd data-testid="det-criada-em"></dd></div>
+            </dl>
+            <h3>Totais</h3>
+            <dl class="campos">
+              <div><dt>Agendamentos</dt><dd data-testid="det-total-agendamentos"></dd></div>
+              <div><dt>Avaliações feitas</dt><dd data-testid="det-avaliacoes-feitas"></dd></div>
+              <div><dt>Avaliações recebidas</dt><dd data-testid="det-avaliacoes-recebidas"></dd></div>
+            </dl>
+            <p class="linha-de-botoes">
+              <button type="button" class="botao" data-testid="det-ver-agendamentos">Ver agendamentos</button>
+              <button type="button" class="botao" data-testid="det-ver-avaliacoes">Ver avaliações</button>
+            </p>
+          </div>
+
+          <p class="erro" data-testid="det-erro" role="alert"></p>
+
+          <div id="det-acoes" hidden>
+            <h3>Ações</h3>
+            <p class="linha-de-botoes">
+              <button type="button" class="botao botao--perigo" data-testid="det-bloquear" hidden>Bloquear a conta</button>
+              <button type="button" class="botao" data-testid="det-desbloquear" hidden>Desbloquear a conta</button>
+            </p>
+            <form class="senha" data-testid="det-senha-form" novalidate>
+              <div class="campo">
+                <label for="det-nova-senha">Senha nova</label>
+                <input id="det-nova-senha" data-testid="det-nova-senha" type="password" autocomplete="new-password" aria-describedby="det-senha-dica">
+              </div>
+              <div class="campo">
+                <label for="det-confirmar-senha">Repita a senha nova</label>
+                <input id="det-confirmar-senha" data-testid="det-confirmar-senha" type="password" autocomplete="new-password">
+              </div>
+              <p class="dica" id="det-senha-dica">Pelo menos 8 caracteres. As sessões abertas da conta são encerradas.</p>
+              <button type="submit" class="botao" data-testid="det-salvar-senha">Trocar a senha</button>
+            </form>
+          </div>
+          <p class="estado" data-testid="det-sem-acoes" hidden></p>
+
+          <section data-testid="est-painel" aria-labelledby="est-titulo" hidden>
+            <h3 id="est-titulo">Dados do estúdio</h3>
+            <p class="estado" data-testid="est-carregando" role="status" hidden>Carregando os dados do estúdio…</p>
+            <p class="erro" data-testid="est-erro" role="alert"></p>
+            <div id="est-dados" hidden>
+              <dl class="campos">
+                <div><dt>Nota média</dt><dd data-testid="est-nota"></dd></div>
+                <div><dt>Avaliações de clientes</dt><dd data-testid="est-total-avaliacoes"></dd></div>
+                <div><dt>Fotos no portfólio</dt><dd data-testid="est-fotos"></dd></div>
+                <div><dt>Descrição</dt><dd data-testid="est-descricao"></dd></div>
+                <div><dt>Especialidades</dt><dd data-testid="est-especialidades"></dd></div>
+              </dl>
+              <h4 id="est-servicos-titulo">Serviços</h4>
+              <table id="est-servicos-tabela" aria-labelledby="est-servicos-titulo" hidden>
+                <thead>
+                  <tr>
+                    <th scope="col">Nome</th>
+                    <th scope="col">Categoria</th>
+                    <th scope="col" class="num">Preço</th>
+                    <th scope="col" class="num">Duração</th>
+                    <th scope="col">Situação</th>
+                  </tr>
+                </thead>
+                <tbody id="est-servicos"></tbody>
+              </table>
+              <p class="vazio" data-testid="est-vazio-servicos" hidden>Nenhum serviço cadastrado.</p>
+              <h4 id="est-funcionarias-titulo">Funcionárias</h4>
+              <ul class="lista-simples" id="est-funcionarias" aria-labelledby="est-funcionarias-titulo" hidden></ul>
+              <p class="vazio" data-testid="est-vazio-funcionarias" hidden>Nenhuma funcionária cadastrada.</p>
+              <h4 id="est-horarios-titulo">Horários</h4>
+              <ul class="lista-simples" id="est-horarios" aria-labelledby="est-horarios-titulo" hidden></ul>
+              <p class="vazio" data-testid="est-vazio-horarios" hidden>Nenhum horário cadastrado.</p>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Agendamentos -->
+    <section role="tabpanel" id="painel-agendamentos" aria-labelledby="aba-agendamentos" hidden>
+      <div class="dupla dupla--larga" id="age-dupla">
+        <div>
+          <p class="filtro-conta" id="age-filtro-conta" hidden>
+            <span>Só os agendamentos da conta <strong data-testid="age-conta"></strong></span>
+            <button type="button" class="botao botao--pequeno" data-testid="age-limpar-conta">Tirar o filtro da conta</button>
+          </p>
+          <form class="filtros" id="age-filtros" autocomplete="off" novalidate>
+            <div class="campo">
+              <label for="age-status">Status</label>
+              <select id="age-status" data-testid="age-status">
+                <option value="">Todos</option>
+                <option value="PENDENTE">Pendente</option>
+                <option value="CONFIRMADO">Confirmado</option>
+                <option value="CHEGADA_CONFIRMADA">Chegada confirmada</option>
+                <option value="CANCELADO">Cancelado</option>
+                <option value="CONCLUIDO">Concluído</option>
+                <option value="REAGENDADO">Reagendado</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="age-data-inicio">Atendimento a partir de</label>
+              <input id="age-data-inicio" data-testid="age-data-inicio" type="date">
+            </div>
+            <div class="campo">
+              <label for="age-data-fim">Até</label>
+              <input id="age-data-fim" data-testid="age-data-fim" type="date">
+            </div>
+            <button type="submit" class="botao botao--primario" data-testid="age-buscar">Buscar</button>
+            <span class="estado" data-testid="age-carregando" role="status" hidden>Carregando os agendamentos…</span>
+          </form>
+          <p class="erro" data-testid="age-erro" role="alert"></p>
+          <div class="rolagem" data-testid="age-tabela" hidden>
+            <table>
+              <caption class="sr">Agendamentos</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Quando</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Cliente</th>
+                  <th scope="col">Estúdio</th>
+                  <th scope="col">Serviço</th>
+                  <th scope="col">Funcionária</th>
+                  <th scope="col" class="num">Valor</th>
+                  <th scope="col">Pagamento</th>
+                  <th scope="col">Conversa</th>
+                </tr>
+              </thead>
+              <tbody id="age-corpo"></tbody>
+            </table>
+          </div>
+          <p class="vazio" data-testid="age-vazio" hidden>Nenhum agendamento encontrado com estes filtros.</p>
+          <nav class="paginacao" id="age-paginacao" aria-label="Páginas dos agendamentos" hidden>
+            <button type="button" class="botao" data-testid="age-anterior">Anterior</button>
+            <span data-testid="age-pagina"></span>
+            <button type="button" class="botao" data-testid="age-proxima">Próxima</button>
+            <span class="paginacao-total" data-testid="age-total"></span>
+          </nav>
+        </div>
+
+        <aside class="lateral" data-testid="conv-painel" aria-labelledby="conv-titulo" hidden>
+          <div class="lateral-topo">
+            <h2 id="conv-titulo" tabindex="-1">Conversa do agendamento</h2>
+            <button type="button" class="botao" data-testid="conv-fechar">Fechar</button>
+          </div>
+          <p class="legenda" data-testid="conv-resumo"></p>
+          <p class="estado" data-testid="conv-carregando" role="status" hidden>Carregando a conversa…</p>
+          <p class="erro" data-testid="conv-erro" role="alert"></p>
+          <p class="vazio" data-testid="conv-vazio" hidden>Este agendamento não tem mensagens.</p>
+          <ol class="conversa" id="conv-lista" hidden></ol>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Avaliações -->
+    <section role="tabpanel" id="painel-avaliacoes" aria-labelledby="aba-avaliacoes" hidden>
+      <p class="filtro-conta" id="ava-filtro-conta" hidden>
+        <span>Só as avaliações da conta <strong data-testid="ava-conta"></strong></span>
+        <button type="button" class="botao botao--pequeno" data-testid="ava-limpar-conta">Tirar o filtro da conta</button>
+      </p>
+      <form class="filtros" id="ava-filtros" autocomplete="off" novalidate>
+        <div class="campo">
+          <label for="ava-tipo">Quem avaliou</label>
+          <select id="ava-tipo" data-testid="ava-tipo">
+            <option value="">Todos</option>
+            <option value="CLIENTE">Cliente (avaliou o estúdio)</option>
+            <option value="EMPRESA">Estúdio (avaliou a cliente)</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="ava-nota">Nota</label>
+          <select id="ava-nota" data-testid="ava-nota">
+            <option value="">Todas</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+          </select>
+        </div>
+        <div class="campo">
+          <label for="ava-data-inicio">Feita a partir de</label>
+          <input id="ava-data-inicio" data-testid="ava-data-inicio" type="date">
+        </div>
+        <div class="campo">
+          <label for="ava-data-fim">Até</label>
+          <input id="ava-data-fim" data-testid="ava-data-fim" type="date">
+        </div>
+        <button type="submit" class="botao botao--primario" data-testid="ava-buscar">Buscar</button>
+        <span class="estado" data-testid="ava-carregando" role="status" hidden>Carregando as avaliações…</span>
+      </form>
+      <p class="erro" data-testid="ava-erro" role="alert"></p>
+      <div class="rolagem" data-testid="ava-tabela" hidden>
+        <table>
+          <caption class="sr">Avaliações</caption>
+          <thead>
+            <tr>
+              <th scope="col">Quando</th>
+              <th scope="col" class="num">Nota</th>
+              <th scope="col">Quem avaliou</th>
+              <th scope="col">Cliente</th>
+              <th scope="col">Estúdio</th>
+              <th scope="col">Comentário</th>
+            </tr>
+          </thead>
+          <tbody id="ava-corpo"></tbody>
+        </table>
+      </div>
+      <p class="vazio" data-testid="ava-vazio" hidden>Nenhuma avaliação encontrada com estes filtros.</p>
+      <nav class="paginacao" id="ava-paginacao" aria-label="Páginas das avaliações" hidden>
+        <button type="button" class="botao" data-testid="ava-anterior">Anterior</button>
+        <span data-testid="ava-pagina"></span>
+        <button type="button" class="botao" data-testid="ava-proxima">Próxima</button>
+        <span class="paginacao-total" data-testid="ava-total"></span>
+      </nav>
+    </section>
+
+    <!-- Verificações em análise -->
+    <section role="tabpanel" id="painel-verificacoes" aria-labelledby="aba-verificacoes" hidden>
+      <div class="filtros">
+        <button type="button" class="botao" data-testid="ver-atualizar">Atualizar a lista</button>
+        <span class="estado" data-testid="ver-carregando" role="status" hidden>Carregando as verificações…</span>
+      </div>
+      <p class="erro" data-testid="ver-erro" role="alert"></p>
+      <div class="rolagem" data-testid="ver-tabela" hidden>
+        <table>
+          <caption class="sr">Verificações de identidade em análise</caption>
+          <thead>
+            <tr>
+              <th scope="col">Conta</th>
+              <th scope="col">Tipo</th>
+              <th scope="col">Documento</th>
+              <th scope="col">Motivos da dúvida</th>
+              <th scope="col" class="num">Semelhança do rosto</th>
+              <th scope="col" class="num">Confiança da leitura</th>
+              <th scope="col">Enviada em</th>
+              <th scope="col">Decisão</th>
+            </tr>
+          </thead>
+          <tbody id="ver-corpo"></tbody>
+        </table>
+      </div>
+      <p class="vazio" data-testid="ver-vazio" hidden>Nenhuma verificação em análise.</p>
+    </section>
+
+  </div>
+</main>
+
+<dialog data-testid="confirmar-dialogo" aria-labelledby="confirmar-titulo" aria-describedby="confirmar-texto">
+  <h2 id="confirmar-titulo">Confirmar</h2>
+  <p id="confirmar-texto" data-testid="confirmar-texto"></p>
+  <div class="dialogo-botoes">
+    <button type="button" class="botao" data-testid="confirmar-nao">Cancelar</button>
+    <button type="button" class="botao botao--primario" data-testid="confirmar-sim">Confirmar</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+
+  const TAMANHO_DA_PAGINA = 20;
+  const CHAVE_DA_SESSAO = 'kira.painel-admin.sessao';
+  const SEM_VALOR = '—';
+
+  const ROTULOS = {
+    tipo: { CLIENTE: 'Cliente', EMPRESA: 'Estúdio', ADMIN: 'Admin' },
+    situacao: { ATIVA: 'Ativa', BLOQUEADA: 'Bloqueada', EXCLUIDA: 'Excluída' },
+    verificacao: { VERIFIED: 'Verificada', IN_REVIEW: 'Em análise', REJECTED: 'Reprovada', PENDING: 'Pendente' },
+    status: {
+      PENDENTE: 'Pendente', CONFIRMADO: 'Confirmado', CHEGADA_CONFIRMADA: 'Chegada confirmada',
+      CANCELADO: 'Cancelado', CONCLUIDO: 'Concluído', REAGENDADO: 'Reagendado'
+    },
+    pagamento: { DINHEIRO: 'Dinheiro', CARTAO_CREDITO: 'Cartão de crédito', CARTAO_DEBITO: 'Cartão de débito', PIX: 'Pix' },
+    estabelecimento: { ESTABELECIMENTO: 'Estabelecimento', AUTONOMA: 'Autônoma' },
+    categoria: {
+      CILIOS: 'Cílios', SOBRANCELHAS: 'Sobrancelhas', MAQUIAGEM: 'Maquiagem', BARBA: 'Barba', UNHAS: 'Unhas',
+      MASSAGEM: 'Massagem', ESTETICA: 'Estética', CABELO: 'Cabelo', OUTRO: 'Outro'
+    },
+    dia: {
+      DOMINGO: 'Domingo', SEGUNDA: 'Segunda', TERCA: 'Terça', QUARTA: 'Quarta',
+      QUINTA: 'Quinta', SEXTA: 'Sexta', SABADO: 'Sábado'
+    },
+    papel: { CLIENTE: 'Cliente', ESTUDIO: 'Estúdio', OUTRO: 'Outra conta' }
+  };
+
+  // ---------- Página ----------
+
+  const porId = (id) => document.getElementById(id);
+  const porTeste = (nome) => document.querySelector('[data-testid="' + nome + '"]');
+
+  /** Cria um elemento. Os filhos entram como texto ou como nó, nunca como HTML. */
+  function criar(tag, atributos, ...filhos) {
+    const no = document.createElement(tag);
+    for (const [nome, valor] of Object.entries(atributos || {})) {
+      if (valor !== null && valor !== undefined) {
+        no.setAttribute(nome, String(valor));
+      }
+    }
+    no.append(...filhos.filter((filho) => filho !== null && filho !== undefined));
+    return no;
+  }
+
+  /** Escreve um texto no elemento ("—" quando não há) e, se pedido, o valor cru da API em data-valor. */
+  function escrever(no, texto, valor) {
+    const vazio = texto === null || texto === undefined || texto === '';
+    no.textContent = vazio ? SEM_VALOR : String(texto);
+    if (valor !== undefined) {
+      no.dataset.valor = valor === null ? '' : String(valor);
+    }
+  }
+
+  /** Apaga os valores escritos numa parte da tela: escondida, ela não guarda dado de quem saiu. */
+  function apagarTextos(parte) {
+    for (const no of parte.querySelectorAll('dd')) {
+      no.textContent = '';
+      delete no.dataset.valor;
+    }
+  }
+
+  function celula(teste, texto, valor, classe) {
+    const no = criar('td', { 'data-testid': teste, class: classe });
+    escrever(no, texto, valor);
+    return no;
+  }
+
+  /** Nome de exibição de um valor de enum da API; o próprio valor quando a tela ainda não o conhece. */
+  function rotulo(grupo, valor) {
+    if (valor === null || valor === undefined || valor === '') {
+      return '';
+    }
+    const mapa = ROTULOS[grupo];
+    return Object.prototype.hasOwnProperty.call(mapa, valor) ? mapa[valor] : String(valor);
+  }
+
+  // As datas da API são do horário de Brasília, sem fuso: são só reescritas, sem passar por Date
+  function formatarData(iso) {
+    const partes = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
+    return partes ? partes[3] + '/' + partes[2] + '/' + partes[1] : '';
+  }
+
+  function formatarHora(iso) {
+    const partes = /(\d{2}):(\d{2})/.exec(iso || '');
+    return partes ? partes[1] + ':' + partes[2] : '';
+  }
+
+  function formatarDataHora(iso) {
+    const [dia, hora] = String(iso || '').split('T');
+    return [formatarData(dia), formatarHora(hora)].filter(Boolean).join(' ');
+  }
+
+  const DUAS_CASAS = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function formatarDinheiro(valor) {
+    return typeof valor === 'number' ? 'R$ ' + DUAS_CASAS.format(valor) : '';
+  }
+
+  function formatarDecimal(valor) {
+    return typeof valor === 'number' ? String(valor).replace('.', ',') : '';
+  }
+
+  function formatarNota(valor) {
+    return typeof valor === 'number' ? valor.toFixed(1).replace('.', ',') : '';
+  }
+
+  function contar(quantidade, singular, plural) {
+    return quantidade + ' ' + (quantidade === 1 ? singular : plural);
+  }
+
+  // ---------- Aviso geral ----------
+
+  const avisoFaixa = porId('aviso-faixa');
+  const avisoTexto = porTeste('aviso');
+  const avisoFechar = porTeste('aviso-fechar');
+
+  function mostrarAviso(texto, tipo) {
+    avisoTexto.textContent = texto;
+    avisoTexto.dataset.tipo = tipo;
+    avisoFaixa.className = 'aviso aviso--ativo aviso--' + tipo;
+    avisoFechar.hidden = false;
+  }
+
+  function limparAviso() {
+    avisoTexto.textContent = '';
+    delete avisoTexto.dataset.tipo;
+    avisoFaixa.className = 'aviso';
+    avisoFechar.hidden = true;
+  }
+
+  avisoFechar.addEventListener('click', limparAviso);
+
+  // ---------- Sessão ----------
+
+  // Só nesta aba (sessionStorage): recarregar mantém a sessão, fechar a aba encerra
+  let sessao = lerSessaoGuardada();
+
+  function lerSessaoGuardada() {
+    try {
+      const dados = JSON.parse(sessionStorage.getItem(CHAVE_DA_SESSAO) || 'null');
+      return dados && typeof dados.token === 'string' && typeof dados.refreshToken === 'string' ? dados : null;
+    } catch (erro) {
+      return null;
+    }
+  }
+
+  function guardarSessao(dados) {
+    sessao = { token: dados.token, refreshToken: dados.refreshToken, nome: dados.nome || 'Admin' };
+    try {
+      sessionStorage.setItem(CHAVE_DA_SESSAO, JSON.stringify(sessao));
+    } catch (erro) {
+      // Navegador sem sessionStorage: a sessão vale até a página ser recarregada
+    }
+  }
+
+  function esquecerSessao() {
+    sessao = null;
+    try {
+      sessionStorage.removeItem(CHAVE_DA_SESSAO);
+    } catch (erro) {
+      // Nada estava guardado
+    }
+  }
+
+  // ---------- Chamadas à API ----------
+
+  class ErroDeApi extends Error {
+    constructor(status, mensagem) {
+      super(mensagem);
+      this.status = status;
+    }
+  }
+
+  /** A sessão acabou e a tela já voltou para o login: quem chamou não precisa mostrar mais nada. */
+  class SessaoEncerrada extends Error {}
+
+  async function pedir(metodo, caminho, corpo, token) {
+    const cabecalhos = { Accept: 'application/json' };
+    if (corpo !== undefined) {
+      cabecalhos['Content-Type'] = 'application/json';
+    }
+    if (token) {
+      cabecalhos.Authorization = 'Bearer ' + token;
+    }
+    try {
+      return await fetch(caminho, {
+        method: metodo,
+        headers: cabecalhos,
+        body: corpo === undefined ? undefined : JSON.stringify(corpo),
+        cache: 'no-store'
+      });
+    } catch (erro) {
+      throw new ErroDeApi(0, 'Não foi possível falar com a API. Confira se ela está no ar.');
+    }
+  }
+
+  function mensagemPadrao(status) {
+    if (status === 403) {
+      return 'Esta conta não tem permissão para esta ação.';
+    }
+    if (status === 404) {
+      return 'Não encontrado.';
+    }
+    if (status === 429) {
+      return 'Muitas tentativas. Tente de novo mais tarde.';
+    }
+    if (status >= 500) {
+      return 'A API respondeu com erro. Tente novamente.';
+    }
+    return 'A API recusou o pedido (HTTP ' + status + ').';
+  }
+
+  /** Erro no formato do GlobalExceptionHandler: a "mensagem" e, na validação, o motivo de cada campo. */
+  async function erroDaResposta(resposta) {
+    let corpo = null;
+    try {
+      corpo = await resposta.json();
+    } catch (erro) {
+      // Resposta sem JSON (o 401 e o 403 do filtro de segurança vêm vazios): fica a mensagem padrão
+    }
+    let mensagem = corpo && typeof corpo.mensagem === 'string' && corpo.mensagem
+      ? corpo.mensagem
+      : mensagemPadrao(resposta.status);
+    if (corpo && corpo.erros && typeof corpo.erros === 'object') {
+      const campos = Object.entries(corpo.erros).map(([campo, motivo]) => campo + ': ' + motivo);
+      if (campos.length > 0) {
+        mensagem += ' (' + campos.join('; ') + ')';
+      }
+    }
+    return new ErroDeApi(resposta.status, mensagem);
+  }
+
+  // Uma renovação por vez: cada refresh troca o refresh token, e uma segunda chamada com o antigo falharia
+  let renovacao = null;
+
+  function renovarSessao() {
+    if (!renovacao) {
+      renovacao = trocarTokens().finally(() => {
+        renovacao = null;
+      });
+    }
+    return renovacao;
+  }
+
+  async function trocarTokens() {
+    const resposta = await pedir('POST', '/api/auth/refresh', { refreshToken: sessao.refreshToken });
+    if (!resposta.ok) {
+      throw encerrarSessao('Sessão encerrada');
+    }
+    const dados = await resposta.json();
+    guardarSessao({ token: dados.token, refreshToken: dados.refreshToken, nome: dados.nome || sessao.nome });
+  }
+
+  /** Chamada com o token do admin. No 401, renova a sessão uma vez e repete; se não der, volta para o login. */
+  async function api(metodo, caminho, corpo) {
+    if (!sessao) {
+      throw new SessaoEncerrada();
+    }
+    const tokenUsado = sessao.token;
+    let resposta = await pedir(metodo, caminho, corpo, tokenUsado);
+    if (resposta.status === 401) {
+      // Outra chamada pode ter renovado enquanto esta esperava: aí basta repetir com o token novo
+      if (sessao && sessao.token === tokenUsado) {
+        await renovarSessao();
+      }
+      if (!sessao) {
+        throw new SessaoEncerrada();
+      }
+      resposta = await pedir(metodo, caminho, corpo, sessao.token);
+      if (resposta.status === 401) {
+        throw encerrarSessao('Sessão encerrada');
+      }
+    }
+    if (!resposta.ok) {
+      throw await erroDaResposta(resposta);
+    }
+    return resposta.status === 204 ? null : resposta.json();
+  }
+
+  function mensagemDoErro(erro) {
+    if (erro instanceof ErroDeApi) {
+      return erro.message;
+    }
+    console.error(erro);
+    return 'A resposta da API veio em um formato inesperado.';
+  }
+
+  // Cada parte da tela só aceita a resposta do pedido mais recente: uma resposta atrasada não apaga a nova
+  const vezes = {};
+
+  function novaVez(parte) {
+    vezes[parte] = (vezes[parte] || 0) + 1;
+    return vezes[parte];
+  }
+
+  function aindaVale(parte, vez) {
+    return vezes[parte] === vez;
+  }
+
+  /**
+   * Carrega uma parte da tela: mostra o "carregando", busca, desenha e trata o erro.
+   * Devolve true quando desenhou.
+   */
+  async function carregarParte(parte, carregando, buscar, desenhar, aoFalhar) {
+    const vez = novaVez(parte);
+    carregando.hidden = false;
+    try {
+      const dados = await buscar();
+      if (!aindaVale(parte, vez)) {
+        return false;
+      }
+      desenhar(dados);
+      return true;
+    } catch (erro) {
+      if (aindaVale(parte, vez) && !(erro instanceof SessaoEncerrada)) {
+        aoFalhar(mensagemDoErro(erro));
+      }
+      return false;
+    } finally {
+      if (aindaVale(parte, vez)) {
+        carregando.hidden = true;
+      }
+    }
+  }
+
+  // ---------- Confirmação ----------
+
+  const dialogo = porTeste('confirmar-dialogo');
+  const dialogoTexto = porTeste('confirmar-texto');
+  const dialogoSim = porTeste('confirmar-sim');
+
+  /** Pergunta na própria página. Resolve com true só no botão de confirmar (Esc e "Cancelar" dão false). */
+  function confirmar(texto, rotuloDoSim, perigosa) {
+    return new Promise((resolver) => {
+      dialogoTexto.textContent = texto;
+      dialogoSim.textContent = rotuloDoSim;
+      dialogoSim.className = 'botao ' + (perigosa ? 'botao--perigo-cheio' : 'botao--primario');
+      dialogo.returnValue = '';
+      dialogo.addEventListener('close', () => {
+        // A pergunta leva o nome da conta: fechada, não fica guardada na página
+        dialogoTexto.textContent = '';
+        resolver(dialogo.returnValue === 'sim');
+      }, { once: true });
+      dialogo.showModal();
+    });
+  }
+
+  dialogoSim.addEventListener('click', () => dialogo.close('sim'));
+  porTeste('confirmar-nao').addEventListener('click', () => dialogo.close('nao'));
+
+  // ---------- Entrar e sair ----------
+
+  const telaLogin = porId('tela-login');
+  const telaPainel = porId('tela-painel');
+  const areaSessao = porId('area-sessao');
+  const loginEmail = porTeste('login-email');
+  const loginSenha = porTeste('login-senha');
+  const loginErro = porTeste('login-erro');
+  const loginEntrar = porTeste('login-entrar');
+  const botaoSair = porTeste('sair');
+
+  function formatarEspera(segundos) {
+    const minutos = Math.floor(segundos / 60);
+    const resto = segundos % 60;
+    return [minutos > 0 ? minutos + ' min' : '', resto > 0 || minutos === 0 ? resto + ' s' : ''].filter(Boolean).join(' ');
+  }
+
+  async function entrar(evento) {
+    evento.preventDefault();
+    const email = loginEmail.value.trim();
+    const senha = loginSenha.value;
+    loginErro.textContent = '';
+    delete loginErro.dataset.esperaSegundos;
+    if (!email || !senha) {
+      loginErro.textContent = 'Informe o e-mail e a senha.';
+      return;
+    }
+    limparAviso();
+    loginEntrar.disabled = true;
+    loginEntrar.textContent = 'Entrando…';
+    try {
+      const resposta = await pedir('POST', '/api/auth/login', { email, senha });
+      if (!resposta.ok) {
+        const erro = await erroDaResposta(resposta);
+        const espera = Number.parseInt(resposta.headers.get('Retry-After'), 10);
+        if (resposta.status === 429 && espera > 0) {
+          loginErro.dataset.esperaSegundos = String(espera);
+          loginErro.textContent = erro.message + ' Aguarde ' + formatarEspera(espera) + '.';
+        } else {
+          loginErro.textContent = erro.message;
+        }
+        return;
+      }
+      const dados = await resposta.json();
+      if (dados.tipo !== 'ADMIN') {
+        // A API já criou a sessão desta conta: encerra na hora e não guarda nada
+        await encerrarNaApi(dados.refreshToken);
+        loginSenha.value = '';
+        loginErro.textContent = 'Esta conta não é de administrador';
+        return;
+      }
+      guardarSessao(dados);
+      loginSenha.value = '';
+      mostrarPainel();
+      porId('aba-indicadores').focus();
+    } catch (erro) {
+      loginErro.textContent = mensagemDoErro(erro);
+    } finally {
+      loginEntrar.disabled = false;
+      loginEntrar.textContent = 'Entrar';
+    }
+  }
+
+  async function encerrarNaApi(refreshToken) {
+    try {
+      await pedir('POST', '/api/auth/logout', { refreshToken });
+    } catch (erro) {
+      // Sem rede: nada foi guardado nesta página, e o refresh token vence sozinho
+    }
+  }
+
+  async function sair() {
+    const refreshToken = sessao && sessao.refreshToken;
+    botaoSair.disabled = true;
+    if (refreshToken) {
+      await encerrarNaApi(refreshToken);
+    }
+    botaoSair.disabled = false;
+    encerrarSessao('');
+  }
+
+  /** Apaga a sessão e os dados da tela e volta para o login. Devolve o erro que interrompe quem chamou. */
+  function encerrarSessao(aviso) {
+    esquecerSessao();
+    limparPainel();
+    telaPainel.hidden = true;
+    areaSessao.hidden = true;
+    telaLogin.hidden = false;
+    if (aviso) {
+      mostrarAviso(aviso, 'erro');
+    } else {
+      limparAviso();
+    }
+    loginEmail.focus();
+    return new SessaoEncerrada();
+  }
+
+  function mostrarPainel() {
+    porTeste('sessao-nome').textContent = sessao.nome;
+    telaLogin.hidden = true;
+    areaSessao.hidden = false;
+    telaPainel.hidden = false;
+    abrirAba('indicadores');
+  }
+
+  porTeste('login-form').addEventListener('submit', entrar);
+  botaoSair.addEventListener('click', sair);
+
+  // ---------- Abas ----------
+
+  const ABAS = ['indicadores', 'usuarios', 'agendamentos', 'avaliacoes', 'verificacoes'];
+  const aoAbrir = {};
+
+  function abrirAba(nome) {
+    for (const outra of ABAS) {
+      const escolhida = outra === nome;
+      const aba = porId('aba-' + outra);
+      aba.setAttribute('aria-selected', String(escolhida));
+      aba.tabIndex = escolhida ? 0 : -1;
+      porId('painel-' + outra).hidden = !escolhida;
+    }
+    aoAbrir[nome]();
+  }
+
+  for (const nome of ABAS) {
+    porId('aba-' + nome).addEventListener('click', () => abrirAba(nome));
+  }
+
+  // Setas, Home e End levam o foco de uma aba à outra; Enter ou espaço abrem (cada aba busca na API ao abrir)
+  porId('abas').addEventListener('keydown', (evento) => {
+    const atual = ABAS.findIndex((nome) => porId('aba-' + nome) === evento.target);
+    const destinos = {
+      ArrowRight: (atual + 1) % ABAS.length,
+      ArrowLeft: (atual - 1 + ABAS.length) % ABAS.length,
+      Home: 0,
+      End: ABAS.length - 1
+    };
+    if (atual < 0 || !Object.prototype.hasOwnProperty.call(destinos, evento.key)) {
+      return;
+    }
+    evento.preventDefault();
+    porId('aba-' + ABAS[destinos[evento.key]]).focus();
+  });
+
+  // ---------- Indicadores ----------
+
+  const ind = {
+    form: porId('ind-filtros'),
+    inicio: porTeste('ind-data-inicio'),
+    fim: porTeste('ind-data-fim'),
+    carregando: porTeste('ind-carregando'),
+    erro: porTeste('ind-erro'),
+    resultado: porId('ind-resultado'),
+    periodo: porTeste('ind-periodo'),
+    vazio: porTeste('ind-vazio'),
+    status: porId('ind-status'),
+    aplicado: { dataInicio: '', dataFim: '' }
+  };
+
+  function descreverPeriodo(inicio, fim) {
+    if (inicio && fim) {
+      return 'De ' + formatarData(inicio) + ' a ' + formatarData(fim);
+    }
+    if (inicio) {
+      return 'A partir de ' + formatarData(inicio);
+    }
+    return fim ? 'Até ' + formatarData(fim) : 'Todo o período';
+  }
+
+  function desenharIndicadores(dados) {
+    const usuarios = dados.usuarios || {};
+    const numeros = {
+      'ind-clientes': usuarios.clientes,
+      'ind-estudios': usuarios.estudios,
+      'ind-total-agendamentos': dados.totalAgendamentos,
+      'ind-avaliacoes': dados.avaliacoes,
+      'ind-verificacoes': dados.verificacoesEmAnalise
+    };
+    for (const [teste, numero] of Object.entries(numeros)) {
+      escrever(porTeste(teste), numero);
+    }
+    // Os status vêm da API: um status novo aparece aqui sem mexer na tela
+    const linhas = Object.entries(dados.agendamentosPorStatus || {}).map(([status, quantidade]) => criar('tr', {},
+      criar('th', { scope: 'row' }, rotulo('status', status)),
+      criar('td', { class: 'num', 'data-testid': 'ind-status-' + status }, String(quantidade))));
+    ind.status.replaceChildren(...linhas);
+    ind.periodo.textContent = descreverPeriodo(dados.dataInicio, dados.dataFim);
+    ind.vazio.hidden = Object.values(numeros).some((numero) => numero > 0);
+    ind.resultado.hidden = false;
+  }
+
+  function carregarIndicadores() {
+    const consulta = new URLSearchParams();
+    for (const [nome, valor] of Object.entries(ind.aplicado)) {
+      if (valor) {
+        consulta.set(nome, valor);
+      }
+    }
+    const filtro = consulta.toString();
+    ind.erro.textContent = '';
+    return carregarParte('ind', ind.carregando,
+      () => api('GET', '/api/admin/indicadores' + (filtro ? '?' + filtro : '')),
+      desenharIndicadores,
+      (mensagem) => {
+        // Os números antigos somem: não são do período que está nos campos
+        ind.resultado.hidden = true;
+        ind.erro.textContent = mensagem;
+      });
+  }
+
+  function aplicarPeriodo() {
+    ind.aplicado = { dataInicio: ind.inicio.value, dataFim: ind.fim.value };
+    carregarIndicadores();
+  }
+
+  ind.form.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    aplicarPeriodo();
+  });
+  porTeste('ind-limpar').addEventListener('click', () => {
+    ind.form.reset();
+    aplicarPeriodo();
+  });
+
+  function limparIndicadores() {
+    novaVez('ind');
+    ind.form.reset();
+    ind.aplicado = { dataInicio: '', dataFim: '' };
+    ind.carregando.hidden = true;
+    ind.erro.textContent = '';
+    ind.resultado.hidden = true;
+    ind.status.replaceChildren();
+    apagarTextos(ind.resultado);
+  }
+
+  aoAbrir.indicadores = carregarIndicadores;
+
+  // ---------- Listas com filtros e páginas (usuários, agendamentos, avaliações) ----------
+
+  /**
+   * Liga uma lista paginada: o formulário de filtros, a tabela, o estado vazio, o erro e as páginas.
+   * Escolher uma opção aplica na hora; texto e datas valem ao buscar (botão ou Enter). Todo filtro novo
+   * volta para a primeira página.
+   */
+  function criarLista({ prefixo, caminho, lerFiltros, desenharLinha, singular, plural, aoDesenhar }) {
+    const form = porId(prefixo + '-filtros');
+    const carregando = porTeste(prefixo + '-carregando');
+    const erro = porTeste(prefixo + '-erro');
+    const tabela = porTeste(prefixo + '-tabela');
+    const corpo = porId(prefixo + '-corpo');
+    const vazio = porTeste(prefixo + '-vazio');
+    const paginacao = porId(prefixo + '-paginacao');
+    const pagina = porTeste(prefixo + '-pagina');
+    const total = porTeste(prefixo + '-total');
+    const anterior = porTeste(prefixo + '-anterior');
+    const proxima = porTeste(prefixo + '-proxima');
+    // Só agendamentos e avaliações têm o filtro por conta (vindo do detalhe da conta)
+    const faixaDaConta = porId(prefixo + '-filtro-conta');
+    const nomeDaConta = porTeste(prefixo + '-conta');
+    const estado = { pagina: 0, totalPaginas: 1, filtros: {}, conta: null };
+
+    function desenhar(dados) {
+      estado.pagina = Number.isInteger(dados.pagina) ? dados.pagina : estado.pagina;
+      estado.totalPaginas = Math.max(1, dados.totalPaginas);
+      corpo.replaceChildren(...dados.itens.map(desenharLinha));
+      tabela.hidden = dados.itens.length === 0;
+      vazio.hidden = dados.itens.length > 0;
+      pagina.textContent = 'Página ' + (estado.pagina + 1) + ' de ' + estado.totalPaginas;
+      pagina.dataset.valor = String(estado.pagina + 1);
+      escrever(total, contar(dados.totalItens, singular, plural), dados.totalItens);
+      // O botão que tinha o foco pode ser desligado agora (última ou primeira página): o foco vai para o outro,
+      // em vez de se perder. O navegador tira o foco ao desligar, então ele é lido antes
+      const comFoco = document.activeElement;
+      anterior.disabled = estado.pagina <= 0;
+      proxima.disabled = estado.pagina + 1 >= estado.totalPaginas;
+      if (comFoco === proxima && proxima.disabled) {
+        anterior.focus();
+      } else if (comFoco === anterior && anterior.disabled) {
+        proxima.focus();
+      }
+      paginacao.hidden = false;
+      if (aoDesenhar) {
+        aoDesenhar(dados.itens);
+      }
+    }
+
+    async function carregar() {
+      const consulta = new URLSearchParams();
+      for (const [nome, valor] of Object.entries(estado.filtros)) {
+        if (valor) {
+          consulta.set(nome, valor);
+        }
+      }
+      if (estado.conta) {
+        consulta.set('usuarioId', estado.conta.id);
+      }
+      consulta.set('pagina', String(estado.pagina));
+      consulta.set('tamanho', String(TAMANHO_DA_PAGINA));
+      erro.textContent = '';
+      tabela.setAttribute('aria-busy', 'true');
+      let paginaAlemDoFim = false;
+      await carregarParte(prefixo, carregando,
+        () => api('GET', caminho + '?' + consulta),
+        (dados) => {
+          // A lista encolheu e esta página deixou de existir: busca a última que existe
+          paginaAlemDoFim = dados.itens.length === 0 && dados.totalPaginas > 0 && estado.pagina >= dados.totalPaginas;
+          if (paginaAlemDoFim) {
+            estado.pagina = dados.totalPaginas - 1;
+          } else {
+            tabela.removeAttribute('aria-busy');
+            desenhar(dados);
+          }
+        },
+        (mensagem) => {
+          tabela.removeAttribute('aria-busy');
+          tabela.hidden = true;
+          vazio.hidden = true;
+          paginacao.hidden = true;
+          erro.textContent = mensagem;
+        });
+      if (paginaAlemDoFim) {
+        await carregar();
+      }
+    }
+
+    function buscar() {
+      estado.filtros = lerFiltros();
+      estado.pagina = 0;
+      return carregar();
+    }
+
+    function mostrarConta() {
+      if (faixaDaConta) {
+        faixaDaConta.hidden = !estado.conta;
+        nomeDaConta.textContent = estado.conta ? estado.conta.nome : '';
+        nomeDaConta.dataset.id = estado.conta ? estado.conta.id : '';
+      }
+    }
+
+    /** Deixa a lista pronta para mostrar só o que é de uma conta. Quem chama abre a aba, que carrega. */
+    function filtrarPorConta(conta) {
+      form.reset();
+      estado.filtros = lerFiltros();
+      estado.pagina = 0;
+      estado.conta = conta;
+      mostrarConta();
+    }
+
+    function limpar() {
+      novaVez(prefixo);
+      form.reset();
+      estado.pagina = 0;
+      estado.totalPaginas = 1;
+      estado.filtros = {};
+      estado.conta = null;
+      mostrarConta();
+      carregando.hidden = true;
+      erro.textContent = '';
+      corpo.replaceChildren();
+      tabela.hidden = true;
+      tabela.removeAttribute('aria-busy');
+      vazio.hidden = true;
+      paginacao.hidden = true;
+    }
+
+    form.addEventListener('submit', (evento) => {
+      evento.preventDefault();
+      buscar();
+    });
+    form.addEventListener('change', (evento) => {
+      if (evento.target instanceof HTMLSelectElement) {
+        buscar();
+      }
+    });
+    anterior.addEventListener('click', () => {
+      estado.pagina = Math.max(0, estado.pagina - 1);
+      carregar();
+    });
+    proxima.addEventListener('click', () => {
+      estado.pagina = Math.min(estado.totalPaginas - 1, estado.pagina + 1);
+      carregar();
+    });
+    if (faixaDaConta) {
+      porTeste(prefixo + '-limpar-conta').addEventListener('click', () => {
+        estado.conta = null;
+        mostrarConta();
+        buscar();
+      });
+    }
+
+    return { carregar, buscar, filtrarPorConta, limpar, corpo };
+  }
+
+  /** Marca na tabela a linha que está aberta no painel ao lado. */
+  function marcarLinha(corpo, id) {
+    for (const linha of corpo.children) {
+      if (id && linha.dataset.id === id) {
+        linha.setAttribute('aria-current', 'true');
+      } else {
+        linha.removeAttribute('aria-current');
+      }
+    }
+  }
+
+  function linhaComId(corpo, id) {
+    return Array.from(corpo.children).find((linha) => linha.dataset.id === id) || null;
+  }
+
+  // ---------- Usuários ----------
+
+  const listaDeUsuarios = criarLista({
+    prefixo: 'usr',
+    caminho: '/api/admin/usuarios',
+    singular: 'conta',
+    plural: 'contas',
+    lerFiltros: () => ({
+      busca: porTeste('usr-busca').value.trim(),
+      tipo: porTeste('usr-tipo').value,
+      ativo: porTeste('usr-ativo').value,
+      verificacao: porTeste('usr-verificacao').value
+    }),
+    desenharLinha: (conta) => {
+      // O botão é o caminho do teclado; o clique em qualquer ponto da linha chega pelo mesmo evento
+      const abrir = criar('button', { type: 'button', class: 'elo', 'data-testid': 'usr-abrir' }, conta.nome || '(sem nome)');
+      const linha = criar('tr', { 'data-testid': 'usr-linha', 'data-id': conta.id },
+        criar('td', { 'data-testid': 'usr-linha-nome', class: 'livre' }, abrir),
+        celula('usr-linha-email', conta.email, undefined, 'livre'),
+        celula('usr-linha-tipo', rotulo('tipo', conta.tipo), conta.tipo),
+        celula('usr-linha-situacao', rotulo('situacao', conta.situacao), conta.situacao),
+        celula('usr-linha-verificacao', rotulo('verificacao', conta.verificacao) || 'Sem verificação', conta.verificacao),
+        celula('usr-linha-criada-em', formatarDataHora(conta.dataCriacao), conta.dataCriacao, 'fixo'));
+      linha.addEventListener('click', () => abrirDetalhe(conta.id));
+      return linha;
+    },
+    aoDesenhar: () => marcarLinha(listaDeUsuarios.corpo, detalhe.id)
+  });
+
+  aoAbrir.usuarios = listaDeUsuarios.carregar;
+
+  // ---------- Detalhe da conta ----------
+
+  const det = {
+    dupla: porId('usr-dupla'),
+    painel: porTeste('det-painel'),
+    titulo: porId('det-titulo'),
+    carregando: porTeste('det-carregando'),
+    erro: porTeste('det-erro'),
+    dados: porId('det-dados'),
+    acoes: porId('det-acoes'),
+    semAcoes: porTeste('det-sem-acoes'),
+    bloquear: porTeste('det-bloquear'),
+    desbloquear: porTeste('det-desbloquear'),
+    senhaForm: porTeste('det-senha-form'),
+    novaSenha: porTeste('det-nova-senha'),
+    confirmarSenha: porTeste('det-confirmar-senha'),
+    salvarSenha: porTeste('det-salvar-senha')
+  };
+  const detalhe = { id: null, conta: null };
+
+  function esconderDetalhe() {
+    det.dados.hidden = true;
+    det.acoes.hidden = true;
+    det.semAcoes.hidden = true;
+    det.erro.textContent = '';
+    det.senhaForm.reset();
+    apagarTextos(det.painel);
+    limparEstudio();
+  }
+
+  function desenharDetalhe(conta) {
+    detalhe.conta = conta;
+    const totais = conta.totais || {};
+    escrever(porTeste('det-nome'), conta.nome);
+    escrever(porTeste('det-email'), conta.email);
+    escrever(porTeste('det-telefone'), conta.telefone);
+    escrever(porTeste('det-tipo'), rotulo('tipo', conta.tipo), conta.tipo);
+    escrever(porTeste('det-tipo-estabelecimento'), rotulo('estabelecimento', conta.tipoEstabelecimento), conta.tipoEstabelecimento);
+    porId('det-linha-estabelecimento').hidden = !conta.tipoEstabelecimento;
+    escrever(porTeste('det-situacao'), rotulo('situacao', conta.situacao), conta.situacao);
+    escrever(porTeste('det-documento'), conta.documento);
+    escrever(porTeste('det-cidade'), [conta.cidade, conta.estado].filter(Boolean).join('/'));
+    escrever(porTeste('det-verificacao'), rotulo('verificacao', conta.verificacao) || 'Sem verificação', conta.verificacao);
+    escrever(porTeste('det-criada-em'), formatarDataHora(conta.dataCriacao), conta.dataCriacao);
+    escrever(porTeste('det-total-agendamentos'), totais.agendamentos);
+    escrever(porTeste('det-avaliacoes-feitas'), totais.avaliacoesFeitas);
+    escrever(porTeste('det-avaliacoes-recebidas'), totais.avaliacoesRecebidas);
+    det.dados.hidden = false;
+
+    // Admin e conta excluída não têm ação: a API recusaria as três
+    const semAcoes = conta.tipo === 'ADMIN' || conta.situacao === 'EXCLUIDA';
+    det.semAcoes.textContent = conta.tipo === 'ADMIN'
+      ? 'Conta de administrador: não há ações por aqui.'
+      : 'Conta excluída: não há ações disponíveis.';
+    det.semAcoes.hidden = !semAcoes;
+    det.acoes.hidden = semAcoes;
+    det.bloquear.hidden = conta.situacao !== 'ATIVA';
+    det.desbloquear.hidden = conta.situacao !== 'BLOQUEADA';
+
+    if (conta.tipo === 'EMPRESA') {
+      carregarEstudio(conta.id);
+    } else {
+      limparEstudio();
+    }
+  }
+
+  function carregarDetalhe() {
+    const id = detalhe.id;
+    det.erro.textContent = '';
+    return carregarParte('det', det.carregando,
+      () => api('GET', '/api/admin/usuarios/' + encodeURIComponent(id)),
+      desenharDetalhe,
+      (mensagem) => {
+        detalhe.conta = null;
+        esconderDetalhe();
+        det.erro.textContent = mensagem;
+      });
+  }
+
+  function abrirDetalhe(id) {
+    if (detalhe.id !== id) {
+      // Outra conta: os dados da anterior somem antes de os novos chegarem
+      detalhe.conta = null;
+      esconderDetalhe();
+    }
+    detalhe.id = id;
+    det.painel.hidden = false;
+    det.dupla.classList.add('dupla--aberta');
+    marcarLinha(listaDeUsuarios.corpo, id);
+    det.titulo.focus();
+    carregarDetalhe();
+  }
+
+  function fecharDetalhe(devolverFoco) {
+    const linha = devolverFoco && detalhe.id ? linhaComId(listaDeUsuarios.corpo, detalhe.id) : null;
+    novaVez('det');
+    detalhe.id = null;
+    detalhe.conta = null;
+    esconderDetalhe();
+    det.carregando.hidden = true;
+    det.painel.hidden = true;
+    det.dupla.classList.remove('dupla--aberta');
+    marcarLinha(listaDeUsuarios.corpo, null);
+    if (linha) {
+      linha.querySelector('button').focus();
+    }
+  }
+
+  porTeste('det-fechar').addEventListener('click', () => fecharDetalhe(true));
+
+  function ocuparAcoes(ocupado) {
+    for (const controle of [det.bloquear, det.desbloquear, det.novaSenha, det.confirmarSenha, det.salvarSenha]) {
+      controle.disabled = ocupado;
+    }
+  }
+
+  /** Confirma, chama a rota da ação e recarrega o detalhe e a lista. O erro da API fica no detalhe. */
+  async function agirNaConta({ rota, corpo, pergunta, rotuloDoSim, perigosa, sucesso }) {
+    const conta = detalhe.conta;
+    det.erro.textContent = '';
+    const confirmado = await confirmar(pergunta, rotuloDoSim, perigosa);
+    // Enquanto a pergunta estava aberta, a sessão pode ter acabado ou a conta do detalhe ter mudado
+    if (!confirmado || detalhe.conta !== conta) {
+      return;
+    }
+    limparAviso();
+    ocuparAcoes(true);
+    try {
+      await api('PATCH', '/api/admin/usuarios/' + encodeURIComponent(conta.id) + '/' + rota, corpo);
+      mostrarAviso(sucesso, 'sucesso');
+      det.senhaForm.reset();
+      await Promise.all([carregarDetalhe(), listaDeUsuarios.carregar()]);
+      if (detalhe.id === conta.id) {
+        det.titulo.focus();
+      }
+    } catch (erro) {
+      if (!(erro instanceof SessaoEncerrada)) {
+        det.erro.textContent = mensagemDoErro(erro);
+      }
+    } finally {
+      ocuparAcoes(false);
+    }
+  }
+
+  det.bloquear.addEventListener('click', () => agirNaConta({
+    rota: 'bloquear',
+    pergunta: 'Bloquear a conta de ' + detalhe.conta.nome + '? A pessoa sai do app e não entra de novo até ser desbloqueada.',
+    rotuloDoSim: 'Bloquear',
+    perigosa: true,
+    sucesso: 'Conta bloqueada.'
+  }));
+
+  det.desbloquear.addEventListener('click', () => agirNaConta({
+    rota: 'desbloquear',
+    pergunta: 'Desbloquear a conta de ' + detalhe.conta.nome + '? A pessoa volta a entrar com a senha que já tinha.',
+    rotuloDoSim: 'Desbloquear',
+    perigosa: false,
+    sucesso: 'Conta desbloqueada.'
+  }));
+
+  det.senhaForm.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+    const nova = det.novaSenha.value;
+    if (nova.length < 8) {
+      det.erro.textContent = 'A senha nova precisa ter pelo menos 8 caracteres.';
+      det.novaSenha.focus();
+      return;
+    }
+    if (nova !== det.confirmarSenha.value) {
+      det.erro.textContent = 'As duas senhas não são iguais.';
+      det.confirmarSenha.focus();
+      return;
+    }
+    agirNaConta({
+      rota: 'senha',
+      corpo: { novaSenha: nova },
+      pergunta: 'Trocar a senha de ' + detalhe.conta.nome + '? A senha antiga para de valer e as sessões abertas da conta são encerradas.',
+      rotuloDoSim: 'Trocar a senha',
+      perigosa: true,
+      sucesso: 'Senha alterada.'
+    });
+  });
+
+  function verDaConta(lista, aba) {
+    lista.filtrarPorConta({ id: detalhe.conta.id, nome: detalhe.conta.nome });
+    abrirAba(aba);
+    porId('aba-' + aba).focus();
+  }
+
+  porTeste('det-ver-agendamentos').addEventListener('click', () => verDaConta(listaDeAgendamentos, 'agendamentos'));
+  porTeste('det-ver-avaliacoes').addEventListener('click', () => verDaConta(listaDeAvaliacoes, 'avaliacoes'));
+
+  // ---------- Dados do estúdio (dentro do detalhe) ----------
+
+  const est = {
+    painel: porTeste('est-painel'),
+    carregando: porTeste('est-carregando'),
+    erro: porTeste('est-erro'),
+    dados: porId('est-dados'),
+    servicos: porId('est-servicos'),
+    funcionarias: porId('est-funcionarias'),
+    horarios: porId('est-horarios')
+  };
+
+  function desenharEstudio(estudio) {
+    escrever(porTeste('est-nota'), formatarNota(estudio.notaMedia) || 'Sem avaliações', estudio.notaMedia);
+    escrever(porTeste('est-total-avaliacoes'), estudio.totalAvaliacoes);
+    escrever(porTeste('est-fotos'), estudio.fotosPortfolio);
+    escrever(porTeste('est-descricao'), estudio.descricao);
+    escrever(porTeste('est-especialidades'), estudio.especialidades);
+
+    const servicos = estudio.servicos || [];
+    est.servicos.replaceChildren(...servicos.map((servico) => criar('tr', { 'data-testid': 'est-servico', 'data-id': servico.id },
+      celula('est-servico-nome', servico.nome, undefined, 'livre'),
+      celula('est-servico-categoria', rotulo('categoria', servico.categoria), servico.categoria),
+      celula('est-servico-preco', formatarDinheiro(servico.preco), servico.preco, 'num'),
+      celula('est-servico-duracao', servico.duracaoMinutos === null || servico.duracaoMinutos === undefined ? '' : servico.duracaoMinutos + ' min', servico.duracaoMinutos, 'num'),
+      celula('est-servico-ativo', servico.ativo ? 'Ativo' : 'Inativo', servico.ativo))));
+    porId('est-servicos-tabela').hidden = servicos.length === 0;
+    porTeste('est-vazio-servicos').hidden = servicos.length > 0;
+
+    const funcionarias = estudio.funcionarias || [];
+    est.funcionarias.replaceChildren(...funcionarias.map((funcionaria) => criar('li',
+      { 'data-testid': 'est-funcionaria', 'data-id': funcionaria.id },
+      celulaDeTexto('span', 'est-funcionaria-nome', funcionaria.nome),
+      celulaDeTexto('span', 'est-funcionaria-ativo', funcionaria.ativo ? 'Ativa' : 'Inativa', funcionaria.ativo))));
+    est.funcionarias.hidden = funcionarias.length === 0;
+    porTeste('est-vazio-funcionarias').hidden = funcionarias.length > 0;
+
+    const horarios = estudio.horarios || [];
+    est.horarios.replaceChildren(...horarios.map((horario) => criar('li',
+      { 'data-testid': 'est-horario', 'data-valor': horario.diaSemana },
+      rotulo('dia', horario.diaSemana) + ': ' + formatarHora(horario.horaInicio) + ' às ' + formatarHora(horario.horaFim))));
+    est.horarios.hidden = horarios.length === 0;
+    porTeste('est-vazio-horarios').hidden = horarios.length > 0;
+
+    est.dados.hidden = false;
+  }
+
+  /** Se esta rota falhar, o resto do detalhe continua na tela: o erro fica só nesta parte. */
+  function carregarEstudio(id) {
+    est.painel.hidden = false;
+    est.erro.textContent = '';
+    return carregarParte('est', est.carregando,
+      () => api('GET', '/api/admin/estudios/' + encodeURIComponent(id)),
+      desenharEstudio,
+      (mensagem) => {
+        est.dados.hidden = true;
+        est.erro.textContent = mensagem;
+      });
+  }
+
+  function limparEstudio() {
+    novaVez('est');
+    est.painel.hidden = true;
+    est.carregando.hidden = true;
+    est.erro.textContent = '';
+    est.dados.hidden = true;
+    est.servicos.replaceChildren();
+    est.funcionarias.replaceChildren();
+    est.horarios.replaceChildren();
+  }
+
+  // ---------- Agendamentos ----------
+
+  function periodoDoAtendimento(agendamento) {
+    const fim = formatarHora(String(agendamento.dataHoraFim || '').split('T')[1]);
+    return formatarDataHora(agendamento.dataHoraInicio) + (fim ? ' às ' + fim : '');
+  }
+
+  const nomeDe = (conta) => (conta && conta.nome) || '';
+  const idDe = (conta) => (conta && conta.id) || '';
+
+  const listaDeAgendamentos = criarLista({
+    prefixo: 'age',
+    caminho: '/api/admin/agendamentos',
+    singular: 'agendamento',
+    plural: 'agendamentos',
+    lerFiltros: () => ({
+      status: porTeste('age-status').value,
+      dataInicio: porTeste('age-data-inicio').value,
+      dataFim: porTeste('age-data-fim').value
+    }),
+    desenharLinha: (agendamento) => {
+      const quando = periodoDoAtendimento(agendamento);
+      const verConversa = criar('button', {
+        type: 'button',
+        class: 'botao botao--pequeno',
+        'data-testid': 'age-ver-conversa',
+        'aria-label': 'Ver conversa do agendamento de ' + nomeDe(agendamento.cliente) + ', ' + quando
+      }, 'Ver conversa');
+      verConversa.addEventListener('click', () => abrirConversa(agendamento));
+      // Dia e horário em dois trechos que não quebram por dentro: a coluna fica estreita sem partir a data
+      const [dia, ...horario] = quando.split(' ');
+      return criar('tr', { 'data-testid': 'age-linha', 'data-id': agendamento.id },
+        criar('td', { 'data-testid': 'age-linha-quando', 'data-valor': agendamento.dataHoraInicio },
+          criar('span', { class: 'fixo' }, dia), ' ', criar('span', { class: 'fixo' }, horario.join(' '))),
+        celula('age-linha-status', rotulo('status', agendamento.status), agendamento.status),
+        celula('age-linha-cliente', nomeDe(agendamento.cliente), idDe(agendamento.cliente), 'livre'),
+        celula('age-linha-estudio', nomeDe(agendamento.estudio), idDe(agendamento.estudio), 'livre'),
+        celula('age-linha-servico', agendamento.servico, undefined, 'livre'),
+        celula('age-linha-funcionaria', agendamento.funcionaria, undefined, 'livre'),
+        celula('age-linha-valor', formatarDinheiro(agendamento.valor), agendamento.valor, 'num'),
+        celula('age-linha-pagamento', rotulo('pagamento', agendamento.formaPagamento), agendamento.formaPagamento),
+        criar('td', {}, verConversa));
+    },
+    aoDesenhar: (itens) => {
+      // A conversa aberta só continua na tela enquanto o agendamento dela estiver na lista
+      const aberto = conversa.agendamento;
+      if (aberto && !itens.some((item) => item.id === aberto.id)) {
+        fecharConversa(false);
+      }
+      marcarLinha(listaDeAgendamentos.corpo, conversa.agendamento ? conversa.agendamento.id : null);
+    }
+  });
+
+  aoAbrir.agendamentos = listaDeAgendamentos.carregar;
+
+  // ---------- Conversa de um agendamento ----------
+
+  const conv = {
+    dupla: porId('age-dupla'),
+    painel: porTeste('conv-painel'),
+    titulo: porId('conv-titulo'),
+    resumo: porTeste('conv-resumo'),
+    carregando: porTeste('conv-carregando'),
+    erro: porTeste('conv-erro'),
+    vazio: porTeste('conv-vazio'),
+    lista: porId('conv-lista')
+  };
+  const conversa = { agendamento: null };
+
+  function desenharMensagem(mensagem, agendamento) {
+    // Quem enviou: compara o remetente com a cliente e com o estúdio do agendamento
+    let papel = 'OUTRO';
+    if (mensagem.remetenteId === idDe(agendamento.cliente)) {
+      papel = 'CLIENTE';
+    } else if (mensagem.remetenteId === idDe(agendamento.estudio)) {
+      papel = 'ESTUDIO';
+    }
+    const lida = celulaDeTexto('span', 'conv-mensagem-lida', mensagem.lida ? 'Lida' : 'Não lida', mensagem.lida);
+    return criar('li', { 'data-testid': 'conv-mensagem', 'data-id': mensagem.id, 'data-papel': papel },
+      criar('p', { class: 'conversa-quem' },
+        celulaDeTexto('strong', 'conv-mensagem-remetente', mensagem.nomeRemetente),
+        celulaDeTexto('span', 'conv-mensagem-papel', rotulo('papel', papel), papel),
+        celulaDeTexto('span', 'conv-mensagem-quando', formatarDataHora(mensagem.dataEnvio), mensagem.dataEnvio),
+        lida),
+      celulaDeTexto('p', 'conv-mensagem-texto', mensagem.conteudo, undefined, 'conversa-texto'));
+  }
+
+  function celulaDeTexto(tag, teste, texto, valor, classe) {
+    const no = criar(tag, { 'data-testid': teste, class: classe });
+    escrever(no, texto, valor);
+    return no;
+  }
+
+  function limparConversa() {
+    conv.erro.textContent = '';
+    conv.vazio.hidden = true;
+    conv.lista.hidden = true;
+    conv.lista.replaceChildren();
+  }
+
+  /** Só abre a pedido (botão da linha): a API registra no log cada conversa lida por um admin. */
+  function abrirConversa(agendamento) {
+    conversa.agendamento = agendamento;
+    limparConversa();
+    conv.resumo.textContent = [
+      nomeDe(agendamento.cliente) + ' e ' + nomeDe(agendamento.estudio),
+      agendamento.servico,
+      periodoDoAtendimento(agendamento)
+    ].filter(Boolean).join(' · ');
+    conv.painel.hidden = false;
+    conv.dupla.classList.add('dupla--aberta');
+    marcarLinha(listaDeAgendamentos.corpo, agendamento.id);
+    conv.titulo.focus();
+    return carregarParte('conv', conv.carregando,
+      () => api('GET', '/api/admin/agendamentos/' + encodeURIComponent(agendamento.id) + '/mensagens'),
+      (mensagens) => {
+        conv.lista.replaceChildren(...mensagens.map((mensagem) => desenharMensagem(mensagem, agendamento)));
+        conv.lista.hidden = mensagens.length === 0;
+        conv.vazio.hidden = mensagens.length > 0;
+      },
+      (mensagem) => {
+        conv.erro.textContent = mensagem;
+      });
+  }
+
+  function fecharConversa(devolverFoco) {
+    const aberto = conversa.agendamento;
+    const linha = devolverFoco && aberto ? linhaComId(listaDeAgendamentos.corpo, aberto.id) : null;
+    novaVez('conv');
+    conversa.agendamento = null;
+    limparConversa();
+    conv.resumo.textContent = '';
+    conv.carregando.hidden = true;
+    conv.painel.hidden = true;
+    conv.dupla.classList.remove('dupla--aberta');
+    marcarLinha(listaDeAgendamentos.corpo, null);
+    if (linha) {
+      linha.querySelector('button').focus();
+    }
+  }
+
+  porTeste('conv-fechar').addEventListener('click', () => fecharConversa(true));
+
+  // ---------- Avaliações ----------
+
+  const listaDeAvaliacoes = criarLista({
+    prefixo: 'ava',
+    caminho: '/api/admin/avaliacoes',
+    singular: 'avaliação',
+    plural: 'avaliações',
+    lerFiltros: () => ({
+      tipoAvaliador: porTeste('ava-tipo').value,
+      nota: porTeste('ava-nota').value,
+      dataInicio: porTeste('ava-data-inicio').value,
+      dataFim: porTeste('ava-data-fim').value
+    }),
+    desenharLinha: (avaliacao) => criar('tr', { 'data-testid': 'ava-linha', 'data-id': avaliacao.id },
+      celula('ava-linha-quando', formatarDataHora(avaliacao.dataCriacao), avaliacao.dataCriacao, 'fixo'),
+      celula('ava-linha-nota', avaliacao.nota, avaliacao.nota, 'num'),
+      celula('ava-linha-avaliador', rotulo('tipo', avaliacao.tipoAvaliador), avaliacao.tipoAvaliador),
+      celula('ava-linha-cliente', nomeDe(avaliacao.cliente), idDe(avaliacao.cliente), 'livre'),
+      celula('ava-linha-estudio', nomeDe(avaliacao.estudio), idDe(avaliacao.estudio), 'livre'),
+      celula('ava-linha-comentario', avaliacao.comentario, undefined, 'livre'))
+  });
+
+  aoAbrir.avaliacoes = listaDeAvaliacoes.carregar;
+
+  // ---------- Verificações em análise ----------
+
+  const ver = {
+    carregando: porTeste('ver-carregando'),
+    erro: porTeste('ver-erro'),
+    tabela: porTeste('ver-tabela'),
+    corpo: porId('ver-corpo'),
+    vazio: porTeste('ver-vazio'),
+    atualizar: porTeste('ver-atualizar')
+  };
+
+  function desenharVerificacao(verificacao) {
+    const botao = (teste, texto, classe, decisao) => {
+      const no = criar('button', {
+        type: 'button',
+        class: 'botao botao--pequeno' + classe,
+        'data-testid': teste,
+        'aria-label': texto + ' a verificação de ' + verificacao.nome
+      }, texto);
+      no.addEventListener('click', () => decidirVerificacao(verificacao, decisao));
+      return no;
+    };
+    return criar('tr', { 'data-testid': 'ver-linha', 'data-id': verificacao.id },
+      celula('ver-linha-nome', verificacao.nome, verificacao.usuarioId, 'livre'),
+      celula('ver-linha-tipo', rotulo('tipo', verificacao.tipoUsuario), verificacao.tipoUsuario),
+      celula('ver-linha-documento', verificacao.tipoDocumento),
+      celula('ver-linha-motivos', (verificacao.motivos || []).join(', '), undefined, 'livre'),
+      celula('ver-linha-similaridade', formatarDecimal(verificacao.similaridade), verificacao.similaridade, 'num'),
+      celula('ver-linha-confianca', formatarDecimal(verificacao.confiancaOcr), verificacao.confiancaOcr, 'num'),
+      celula('ver-linha-enviada-em', formatarDataHora(verificacao.dataCriacao), verificacao.dataCriacao, 'fixo'),
+      criar('td', {}, criar('div', { class: 'botoes-da-linha' },
+        botao('ver-aprovar', 'Aprovar', '', 'aprovar'),
+        botao('ver-reprovar', 'Reprovar', ' botao--perigo', 'reprovar'))));
+  }
+
+  function carregarVerificacoes() {
+    ver.erro.textContent = '';
+    return carregarParte('ver', ver.carregando,
+      () => api('GET', '/api/admin/verificacoes/em-analise'),
+      (verificacoes) => {
+        ver.corpo.replaceChildren(...verificacoes.map(desenharVerificacao));
+        ver.tabela.hidden = verificacoes.length === 0;
+        ver.vazio.hidden = verificacoes.length > 0;
+      },
+      (mensagem) => {
+        ver.tabela.hidden = true;
+        ver.vazio.hidden = true;
+        ver.erro.textContent = mensagem;
+      });
+  }
+
+  async function decidirVerificacao(verificacao, decisao) {
+    const aprovar = decisao === 'aprovar';
+    ver.erro.textContent = '';
+    const confirmado = await confirmar(
+      aprovar
+        ? 'Aprovar a verificação de identidade de ' + verificacao.nome + '? A conta passa a ser verificada.'
+        : 'Reprovar a verificação de identidade de ' + verificacao.nome + '? Conta como uma tentativa usada.',
+      aprovar ? 'Aprovar' : 'Reprovar',
+      !aprovar);
+    if (!confirmado || !sessao) {
+      return;
+    }
+    limparAviso();
+    const botoes = ver.corpo.querySelectorAll('button');
+    botoes.forEach((botao) => {
+      botao.disabled = true;
+    });
+    try {
+      await api('POST', '/api/admin/verificacoes/' + encodeURIComponent(verificacao.id) + '/' + decisao);
+      mostrarAviso(aprovar ? 'Verificação aprovada.' : 'Verificação reprovada.', 'sucesso');
+      await carregarVerificacoes();
+      ver.atualizar.focus();
+    } catch (erro) {
+      if (!(erro instanceof SessaoEncerrada)) {
+        // A lista continua na tela: o erro é da decisão, não da busca
+        ver.erro.textContent = mensagemDoErro(erro);
+        botoes.forEach((botao) => {
+          botao.disabled = false;
+        });
+      }
+    }
+  }
+
+  ver.atualizar.addEventListener('click', carregarVerificacoes);
+  aoAbrir.verificacoes = carregarVerificacoes;
+
+  function limparVerificacoes() {
+    novaVez('ver');
+    ver.carregando.hidden = true;
+    ver.erro.textContent = '';
+    ver.corpo.replaceChildren();
+    ver.tabela.hidden = true;
+    ver.vazio.hidden = true;
+  }
+
+  // ---------- Fim da sessão e começo da página ----------
+
+  /** Tira da página tudo o que veio da API: depois de sair, nada da sessão anterior fica no documento. */
+  function limparPainel() {
+    if (dialogo.open) {
+      dialogo.close('nao');
+    }
+    limparIndicadores();
+    fecharDetalhe(false);
+    fecharConversa(false);
+    listaDeUsuarios.limpar();
+    listaDeAgendamentos.limpar();
+    listaDeAvaliacoes.limpar();
+    limparVerificacoes();
+    porTeste('sessao-nome').textContent = '';
+  }
+
+  if (sessao) {
+    mostrarPainel();
+  }
+})();
+</script>
+</body>
+</html>
