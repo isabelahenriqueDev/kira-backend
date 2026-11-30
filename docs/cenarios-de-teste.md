@@ -189,8 +189,7 @@ Body do CHE-05 e do CHE-07:
 
 Rotas de `/api/admin`, só para a conta de admin, que é criada na subida da API com `KIRA_ADMIN_EMAIL`,
 `KIRA_ADMIN_NOME` e `KIRA_ADMIN_SENHA` (ver "Administração" no README). Os testes automatizados cobrem estas
-rotas com o banco real (`Admin*ComBancoRealTest`, `CriacaoAdminInicialComBancoRealTest`) e pela tela de teste,
-com Playwright (`e2e/`).
+rotas com o banco real (`Admin*ComBancoRealTest`, `CriacaoAdminInicialComBancoRealTest`).
 
 Pré-condição: API no ar com as três variáveis do admin e `KIRA_ADMIN_PAINEL_TESTE=true`; a cliente
 "José Conceição" e o estúdio "Estúdio Manual" cadastrados; um agendamento entre os dois com uma mensagem de

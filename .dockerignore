@@ -12,7 +12,6 @@ target/
 .claude/
 .mvn/
 doc/
-e2e/
 CLAUDE.md
 CLAUDE.local.md
 erros.txt

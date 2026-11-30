@@ -17,18 +17,16 @@ inteiro e as três fontes abaixo.
 | Swagger, a mesma definição para abrir no navegador | `http://localhost:8081/swagger-ui.html` |
 | Um cliente pronto que usa todas as rotas (entrada, renovação da sessão, erros, listas, ações) | `src/main/resources/painel-admin/index.html`, a tela de teste do backend. Vale como exemplo das chamadas (o JavaScript); a aparência dela não é referência para o app |
 | Formato de entrada e de saída de cada rota, no código | `src/main/java/br/com/kira/kirabackend/controller/Admin*.java` e os records em `dto/response/Admin*.java` |
-| Cenários das rotas com o resultado esperado | `docs/cenarios-de-teste.md` (seção "Administração") e `e2e/testes/` |
+| Cenários das rotas com o resultado esperado | `docs/cenarios-de-teste.md` (seção "Administração") |
 | Como criar a conta de admin e qual é o login | README, seção "Usuário e senha do admin" |
 
 Se este guia e a API discordarem, vale a API: confira no `/v3/api-docs` e avise para o guia ser corrigido.
 
 ## Para rodar o backend enquanto o front é feito
 
-- **Com dados e admin prontos, sem configurar nada:** na pasta `e2e/`, `npm ci` uma vez e `npm run ambiente:subir`.
-  A API sobe em `http://127.0.0.1:18081` com o admin `admin.e2e@example.com` / `SenhaAdminE2E123`, num banco
-  descartável. `npm run ambiente:derrubar` encerra.
-- **No ambiente do dia a dia:** `http://localhost:8081`, com o admin definido no `.env`
-  (`KIRA_ADMIN_EMAIL`, `KIRA_ADMIN_NOME`, `KIRA_ADMIN_SENHA`).
+- **A API:** `./mvnw spring-boot:run`, em `http://localhost:8081` (ver "Como rodar" no README).
+- **O admin:** não há conta padrão. É o que estiver no `.env`, em `KIRA_ADMIN_EMAIL`, `KIRA_ADMIN_NOME` e
+  `KIRA_ADMIN_SENHA` (ver "Usuário e senha do admin" no README).
 - **CORS:** a API só aceita chamadas do navegador vindas dos endereços em `KIRA_CORS_ORIGENS`. Sem a variável,
   valem `http://localhost:8080`, `:3000`, `:5173` e `:4200`. Se o front rodar em outro endereço, acrescente-o.
 
@@ -50,8 +48,8 @@ Resposta `200`:
   "token": "<JWT>",
   "refreshToken": "<refresh>",
   "tipo": "ADMIN",
-  "nome": "Admin E2E",
-  "email": "admin.e2e@example.com",
+  "nome": "Administradora",
+  "email": "admin@exemplo.com",
   "id": "a4ca9e80-08fc-4c88-83fc-e092b86eebcb"
 }
 ```

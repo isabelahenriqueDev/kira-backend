@@ -71,7 +71,7 @@ class PainelAdminPaginaTest {
         assertFalse(html.contains("localStorage"));
     }
 
-    // Os testes de ponta a ponta (pasta e2e) acham os elementos por estes nomes
+    // Quem automatiza a tela acha os elementos por estes nomes: mudar um deles quebra esse uso
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {
             "login-form", "login-email", "login-senha", "login-entrar", "login-erro", "sessao-nome", "sair", "aviso",
@@ -94,7 +94,7 @@ class PainelAdminPaginaTest {
             "est-painel", "est-nota", "est-total-avaliacoes", "est-fotos", "est-descricao", "est-servico",
             "est-funcionaria", "est-horario", "est-vazio-servicos", "est-vazio-funcionarias", "est-erro",
             "conv-painel", "conv-mensagem", "conv-vazio", "conv-erro", "conv-fechar"})
-    @DisplayName("Os data-testid combinados com os testes de ponta a ponta existem")
+    @DisplayName("Os data-testid combinados para automatizar a tela existem")
     void dataTestidCombinado(String nome) {
         // Na marcação (data-testid="nome") ou no script que cria a linha ('nome')
         assertTrue(html.contains("data-testid=\"" + nome + "\"") || html.contains("'" + nome + "'"),

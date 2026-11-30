@@ -18,7 +18,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 
 /**
- * Tela de teste das rotas de /api/admin: um HTML só, para o time exercitar o admin à mão e pelo Playwright.
+ * Tela de teste das rotas de /api/admin: um HTML só, para o time exercitar o admin à mão.
  * Não é o front do produto. Só existe com kira.admin.painel-teste.ativo=true; desligada, a rota responde 404.
  */
 @RestController

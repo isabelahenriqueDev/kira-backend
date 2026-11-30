@@ -28,10 +28,6 @@ Mudanças que entrarem na `main` a partir daqui são registradas nesta seção.
   durante um bloqueio, uma troca de senha ou a exclusão) é recusada com `409` (`DADOS_DESATUALIZADOS`), em vez de
   gravar os dados antigos por cima.
 
-### Testes
-
-- Testes de ponta a ponta da tela de teste do admin com Playwright, na pasta `e2e/`.
-
 ## Semana de 23/11 a 29/11/2026
 
 ### Adicionado

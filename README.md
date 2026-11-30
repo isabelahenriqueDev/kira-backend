@@ -260,8 +260,6 @@ Se o login do admin não funcionar, confira nesta ordem:
 | O log diz `Conta de admin já existe (...): nada foi alterado` e a senha nova não entra | Mudar `KIRA_ADMIN_SENHA` não troca a senha de um admin que já existe | Entrar com a senha de quando a conta foi criada e trocá-la em `PATCH /api/auth/senha` |
 | O log diz `Conta de admin não criada: o e-mail ... já é de uma conta que não é de admin` | Já existe cliente ou estúdio com esse e-mail, e a conta não é promovida | Usar outro e-mail em `KIRA_ADMIN_EMAIL` |
 
-A conta `admin.e2e@example.com` com a senha `SenhaAdminE2E123` **não vale aqui**: ela só existe no banco descartável dos testes de ponta a ponta (pasta `e2e/`, arquivo `ambiente/config.mjs`), criado e apagado por eles.
-
 ### Conta de admin
 
 Não existe cadastro público de admin. Ao subir, a API cria a conta se ela ainda não existir, com `KIRA_ADMIN_EMAIL`, `KIRA_ADMIN_NOME` e `KIRA_ADMIN_SENHA`:
@@ -300,8 +298,6 @@ Para quem vai consumir estas rotas no front (uma pessoa ou uma IA), o guia compl
 ### Tela de teste
 
 Com `KIRA_ADMIN_PAINEL_TESTE=true`, a API serve em <http://localhost:8081/painel-admin> uma tela para testar as rotas acima: um único HTML, que só fala com a própria API e só deixa entrar conta de admin. Não é o app. Desligada (o padrão), a rota responde `404`: deixe assim no servidor.
-
-Os testes de ponta a ponta dessa tela, com Playwright, ficam em [`e2e/`](e2e/README.md).
 
 ## Arquitetura
 
