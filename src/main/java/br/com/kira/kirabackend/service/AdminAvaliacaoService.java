@@ -18,7 +18,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/** O que o admin consulta sobre as avaliações de todo o sistema, dos dois lados. Só leitura. */
+/** O que o admin consulta sobre as avaliações do sistema inteiro, dos dois lados. Só leitura. */
 @Service
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")

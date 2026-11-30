@@ -86,8 +86,10 @@ class ListaAdminTest {
     @Test
     @DisplayName("Fim antes do início é recusado com a mesma mensagem do painel da empresa")
     void periodoInvertido() {
+        LocalDate vespera = DIA.minusDays(1);
+
         RegraDeNegocioException erro = assertThrows(RegraDeNegocioException.class,
-                () -> ListaAdmin.periodo(DIA, DIA.minusDays(1)));
+                () -> ListaAdmin.periodo(DIA, vespera));
 
         assertEquals("A data de fim deve ser igual ou posterior à data de início", erro.getMessage());
     }

@@ -420,13 +420,13 @@ class AdminConsultasComBancoRealTest {
 
         List<String> juntando = new ArrayList<>();
         for (int pagina = 0; pagina < 3; pagina++) {
-            JsonNode resposta = get(AGENDAMENTOS + "?tamanho=3&pagina=" + pagina, admin.token());
-            assertEquals(pagina == 2 ? 2 : 3, resposta.get("itens").size(), "itens da página " + pagina);
-            assertEquals(pagina, resposta.get("pagina").asInt());
-            assertEquals(3, resposta.get("tamanho").asInt());
-            assertEquals(8, resposta.get("totalItens").asInt());
-            assertEquals(3, resposta.get("totalPaginas").asInt());
-            juntando.addAll(ids(resposta));
+            JsonNode lida = get(AGENDAMENTOS + "?tamanho=3&pagina=" + pagina, admin.token());
+            assertEquals(pagina == 2 ? 2 : 3, lida.get("itens").size(), "itens da página " + pagina);
+            assertEquals(pagina, lida.get("pagina").asInt());
+            assertEquals(3, lida.get("tamanho").asInt());
+            assertEquals(8, lida.get("totalItens").asInt());
+            assertEquals(3, lida.get("totalPaginas").asInt());
+            juntando.addAll(ids(lida));
         }
         assertEquals(8, todos.size());
         assertEquals(todos, juntando);
@@ -581,11 +581,11 @@ class AdminConsultasComBancoRealTest {
 
         List<String> juntando = new ArrayList<>();
         for (int pagina = 0; pagina < 3; pagina++) {
-            JsonNode resposta = get(AVALIACOES + "?tamanho=2&pagina=" + pagina, admin.token());
-            assertEquals(pagina == 2 ? 1 : 2, resposta.get("itens").size(), "itens da página " + pagina);
-            assertEquals(5, resposta.get("totalItens").asInt());
-            assertEquals(3, resposta.get("totalPaginas").asInt());
-            juntando.addAll(ids(resposta));
+            JsonNode lida = get(AVALIACOES + "?tamanho=2&pagina=" + pagina, admin.token());
+            assertEquals(pagina == 2 ? 1 : 2, lida.get("itens").size(), "itens da página " + pagina);
+            assertEquals(5, lida.get("totalItens").asInt());
+            assertEquals(3, lida.get("totalPaginas").asInt());
+            juntando.addAll(ids(lida));
         }
         assertEquals(5, todas.size());
         assertEquals(todas, juntando);
@@ -861,12 +861,12 @@ class AdminConsultasComBancoRealTest {
     void contaComumNaoRecebeNada() throws Exception {
         for (String rota : rotas()) {
             for (Conta conta : List.of(ana, bela)) {
-                HttpResponse<String> resposta = enviar("GET", rota, null, conta.token());
+                HttpResponse<String> recebida = enviar("GET", rota, null, conta.token());
 
-                assertTrue(resposta.statusCode() == 401 || resposta.statusCode() == 403,
-                        rota + " -> " + resposta.statusCode());
+                assertTrue(recebida.statusCode() == 401 || recebida.statusCode() == 403,
+                        rota + " -> " + recebida.statusCode());
                 for (String dado : List.of("itens", "servicos", "conteudo", "Ana Souza", "Estúdio Bela", PERGUNTA)) {
-                    assertFalse(resposta.body().contains(dado), rota + " -> " + resposta.body());
+                    assertFalse(recebida.body().contains(dado), rota + " -> " + recebida.body());
                 }
             }
         }
@@ -1110,7 +1110,7 @@ class AdminConsultasComBancoRealTest {
         chamar("PUT", "/api/empresas/" + estudio.id() + "/disponibilidade", Map.of("dias", semana), estudio.token(), 200);
     }
 
-    /** A API só aceita horário futuro dentro do expediente: todo agendamento nasce daqui a 3 dias, às 10h. */
+    /** A API só aceita horário futuro dentro do expediente: cada agendamento nasce daqui a 3 dias, às 10h. */
     private String agendar(Conta cliente, Conta estudio, String servico, String funcionaria, String formaPagamento,
                            String observacoes) throws Exception {
         Map<String, Object> corpo = new HashMap<>(Map.of("empresaId", estudio.id(), "servicoId", servico,
@@ -1168,8 +1168,8 @@ class AdminConsultasComBancoRealTest {
                 .header("Authorization", "Bearer " + estudio.token())
                 .POST(HttpRequest.BodyPublishers.ofByteArray(corpo.toByteArray()))
                 .build();
-        HttpResponse<String> resposta = http.send(pedido, HttpResponse.BodyHandlers.ofString());
-        assertEquals(201, resposta.statusCode(), resposta.body());
+        HttpResponse<String> recebida = http.send(pedido, HttpResponse.BodyHandlers.ofString());
+        assertEquals(201, recebida.statusCode(), recebida.body());
     }
 
     // ---------- HTTP ----------
@@ -1189,9 +1189,9 @@ class AdminConsultasComBancoRealTest {
 
     private JsonNode chamar(String metodo, String caminho, Object corpo, String token, int esperado)
             throws IOException, InterruptedException {
-        HttpResponse<String> resposta = enviar(metodo, caminho, corpo, token);
-        assertEquals(esperado, resposta.statusCode(), metodo + " " + caminho + " -> " + resposta.body());
-        return resposta.body().isBlank() ? json.nullNode() : json.readTree(resposta.body());
+        HttpResponse<String> recebida = enviar(metodo, caminho, corpo, token);
+        assertEquals(esperado, recebida.statusCode(), metodo + " " + caminho + " -> " + recebida.body());
+        return recebida.body().isBlank() ? json.nullNode() : json.readTree(recebida.body());
     }
 
     private JsonNode get(String caminho, String token) throws IOException, InterruptedException {
@@ -1200,8 +1200,8 @@ class AdminConsultasComBancoRealTest {
 
     /** O corpo como veio, para procurar o que não pode estar nele. Sempre com o token do admin. */
     private String cru(String caminho) throws IOException, InterruptedException {
-        HttpResponse<String> resposta = enviar("GET", caminho, null, admin.token());
-        assertEquals(200, resposta.statusCode(), caminho + " -> " + resposta.body());
-        return resposta.body();
+        HttpResponse<String> recebida = enviar("GET", caminho, null, admin.token());
+        assertEquals(200, recebida.statusCode(), caminho + " -> " + recebida.body());
+        return recebida.body();
     }
 }

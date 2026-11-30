@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** Avaliações de todo o sistema, para o painel do admin. Em /api/admin, só ADMIN acessa (SecurityConfig). */
+/** Avaliações do sistema inteiro, para o painel do admin. Em /api/admin, só ADMIN acessa (SecurityConfig). */
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/admin/avaliacoes")

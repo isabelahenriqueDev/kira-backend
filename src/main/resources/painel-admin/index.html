@@ -74,7 +74,6 @@ p { margin: 0 0 12px; }
 
 /* Aviso geral: a região fica sempre na página (para o leitor de tela anunciar); vazia, não ocupa espaço */
 .aviso { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 24px; }
-.aviso p { margin: 0; }
 .aviso--ativo { padding: 8px 24px; border-bottom: 1px solid var(--linha); }
 .aviso--sucesso { background: var(--sucesso-suave); color: var(--sucesso-texto); }
 .aviso--erro { background: var(--perigo-suave); color: var(--perigo-texto); }
@@ -88,10 +87,10 @@ main { padding: 0 24px 48px; max-width: 1600px; margin: 0 auto; }
   background: var(--fundo); color: var(--texto); cursor: pointer; white-space: nowrap;
 }
 .botao:hover:not(:disabled) { background: var(--fundo-suave); }
-.botao:disabled { color: #8b939c; border-color: var(--linha); cursor: not-allowed; }
+.botao:disabled { color: #6b7480; border-color: var(--linha); cursor: not-allowed; }
 .botao--primario { background: var(--acento); border-color: var(--acento); color: #fff; }
 .botao--primario:hover:not(:disabled) { background: var(--acento-escuro); }
-.botao--primario:disabled { background: #b4c4d6; border-color: #b4c4d6; color: #fff; }
+.botao--primario:disabled { background: #dbe3ec; border-color: #dbe3ec; color: #4a5560; }
 .botao--perigo { border-color: var(--perigo); color: var(--perigo); }
 .botao--perigo:hover:not(:disabled) { background: var(--perigo-suave); }
 .botao--perigo-cheio { background: var(--perigo); border-color: var(--perigo); color: #fff; }
@@ -114,6 +113,7 @@ input, select {
 
 /* Estados */
 .estado { color: var(--texto-suave); }
+.estado--bloco { display: block; margin: 0 0 12px; }
 .vazio { color: var(--texto-suave); padding: 12px 0; }
 .erro {
   margin: 0 0 12px; padding: 8px 12px;
@@ -238,7 +238,7 @@ dialog h2 { margin-bottom: 8px; }
 </header>
 
 <div class="aviso" id="aviso-faixa">
-  <p data-testid="aviso" role="status"></p>
+  <output data-testid="aviso"></output>
   <button type="button" class="botao botao--pequeno" data-testid="aviso-fechar" hidden>Fechar</button>
 </div>
 
@@ -284,7 +284,7 @@ dialog h2 { margin-bottom: 8px; }
         </div>
         <button type="submit" class="botao botao--primario" data-testid="ind-aplicar">Aplicar</button>
         <button type="button" class="botao" data-testid="ind-limpar">Limpar</button>
-        <span class="estado" data-testid="ind-carregando" role="status" hidden>Carregando os indicadores…</span>
+        <output class="estado" data-testid="ind-carregando" hidden>Carregando os indicadores…</output>
       </form>
       <p class="erro" data-testid="ind-erro" role="alert"></p>
       <div id="ind-resultado" hidden>
@@ -343,7 +343,7 @@ dialog h2 { margin-bottom: 8px; }
               </select>
             </div>
             <button type="submit" class="botao botao--primario" data-testid="usr-buscar">Buscar</button>
-            <span class="estado" data-testid="usr-carregando" role="status" hidden>Carregando as contas…</span>
+            <output class="estado" data-testid="usr-carregando" hidden>Carregando as contas…</output>
           </form>
           <p class="erro" data-testid="usr-erro" role="alert"></p>
           <div class="rolagem" data-testid="usr-tabela" hidden>
@@ -376,7 +376,7 @@ dialog h2 { margin-bottom: 8px; }
             <h2 id="det-titulo" tabindex="-1">Detalhe da conta</h2>
             <button type="button" class="botao" data-testid="det-fechar">Fechar</button>
           </div>
-          <p class="estado" data-testid="det-carregando" role="status" hidden>Carregando a conta…</p>
+          <output class="estado estado--bloco" data-testid="det-carregando" hidden>Carregando a conta…</output>
 
           <div id="det-dados" hidden>
             <dl class="campos">
@@ -428,7 +428,7 @@ dialog h2 { margin-bottom: 8px; }
 
           <section data-testid="est-painel" aria-labelledby="est-titulo" hidden>
             <h3 id="est-titulo">Dados do estúdio</h3>
-            <p class="estado" data-testid="est-carregando" role="status" hidden>Carregando os dados do estúdio…</p>
+            <output class="estado estado--bloco" data-testid="est-carregando" hidden>Carregando os dados do estúdio…</output>
             <p class="erro" data-testid="est-erro" role="alert"></p>
             <div id="est-dados" hidden>
               <dl class="campos">
@@ -494,7 +494,7 @@ dialog h2 { margin-bottom: 8px; }
               <input id="age-data-fim" data-testid="age-data-fim" type="date">
             </div>
             <button type="submit" class="botao botao--primario" data-testid="age-buscar">Buscar</button>
-            <span class="estado" data-testid="age-carregando" role="status" hidden>Carregando os agendamentos…</span>
+            <output class="estado" data-testid="age-carregando" hidden>Carregando os agendamentos…</output>
           </form>
           <p class="erro" data-testid="age-erro" role="alert"></p>
           <div class="rolagem" data-testid="age-tabela" hidden>
@@ -531,7 +531,7 @@ dialog h2 { margin-bottom: 8px; }
             <button type="button" class="botao" data-testid="conv-fechar">Fechar</button>
           </div>
           <p class="legenda" data-testid="conv-resumo"></p>
-          <p class="estado" data-testid="conv-carregando" role="status" hidden>Carregando a conversa…</p>
+          <output class="estado estado--bloco" data-testid="conv-carregando" hidden>Carregando a conversa…</output>
           <p class="erro" data-testid="conv-erro" role="alert"></p>
           <p class="vazio" data-testid="conv-vazio" hidden>Este agendamento não tem mensagens.</p>
           <ol class="conversa" id="conv-lista" hidden></ol>
@@ -574,7 +574,7 @@ dialog h2 { margin-bottom: 8px; }
           <input id="ava-data-fim" data-testid="ava-data-fim" type="date">
         </div>
         <button type="submit" class="botao botao--primario" data-testid="ava-buscar">Buscar</button>
-        <span class="estado" data-testid="ava-carregando" role="status" hidden>Carregando as avaliações…</span>
+        <output class="estado" data-testid="ava-carregando" hidden>Carregando as avaliações…</output>
       </form>
       <p class="erro" data-testid="ava-erro" role="alert"></p>
       <div class="rolagem" data-testid="ava-tabela" hidden>
@@ -606,7 +606,7 @@ dialog h2 { margin-bottom: 8px; }
     <section role="tabpanel" id="painel-verificacoes" aria-labelledby="aba-verificacoes" hidden>
       <div class="filtros">
         <button type="button" class="botao" data-testid="ver-atualizar">Atualizar a lista</button>
-        <span class="estado" data-testid="ver-carregando" role="status" hidden>Carregando as verificações…</span>
+        <output class="estado" data-testid="ver-carregando" hidden>Carregando as verificações…</output>
       </div>
       <p class="erro" data-testid="ver-erro" role="alert"></p>
       <div class="rolagem" data-testid="ver-tabela" hidden>
@@ -717,7 +717,7 @@ dialog h2 { margin-bottom: 8px; }
       return '';
     }
     const mapa = ROTULOS[grupo];
-    return Object.prototype.hasOwnProperty.call(mapa, valor) ? mapa[valor] : String(valor);
+    return Object.hasOwn(mapa, valor) ? mapa[valor] : String(valor);
   }
 
   // As datas da API são do horário de Brasília, sem fuso: são só reescritas, sem passar por Date
@@ -785,7 +785,8 @@ dialog h2 { margin-bottom: 8px; }
     try {
       const dados = JSON.parse(sessionStorage.getItem(CHAVE_DA_SESSAO) || 'null');
       return dados && typeof dados.token === 'string' && typeof dados.refreshToken === 'string' ? dados : null;
-    } catch (erro) {
+    } catch {
+      // O que estava guardado não é uma sessão que dê para ler: vale como não ter sessão
       return null;
     }
   }
@@ -794,7 +795,7 @@ dialog h2 { margin-bottom: 8px; }
     sessao = { token: dados.token, refreshToken: dados.refreshToken, nome: dados.nome || 'Admin' };
     try {
       sessionStorage.setItem(CHAVE_DA_SESSAO, JSON.stringify(sessao));
-    } catch (erro) {
+    } catch {
       // Navegador sem sessionStorage: a sessão vale até a página ser recarregada
     }
   }
@@ -803,7 +804,7 @@ dialog h2 { margin-bottom: 8px; }
     sessao = null;
     try {
       sessionStorage.removeItem(CHAVE_DA_SESSAO);
-    } catch (erro) {
+    } catch {
       // Nada estava guardado
     }
   }
@@ -835,7 +836,7 @@ dialog h2 { margin-bottom: 8px; }
         body: corpo === undefined ? undefined : JSON.stringify(corpo),
         cache: 'no-store'
       });
-    } catch (erro) {
+    } catch {
       throw new ErroDeApi(0, 'Não foi possível falar com a API. Confira se ela está no ar.');
     }
   }
@@ -861,7 +862,7 @@ dialog h2 { margin-bottom: 8px; }
     let corpo = null;
     try {
       corpo = await resposta.json();
-    } catch (erro) {
+    } catch {
       // Resposta sem JSON (o 401 e o 403 do filtro de segurança vêm vazios): fica a mensagem padrão
     }
     let mensagem = corpo && typeof corpo.mensagem === 'string' && corpo.mensagem
@@ -973,9 +974,9 @@ dialog h2 { margin-bottom: 8px; }
       }
       desenhar(dados);
       return true;
-    } catch (erro) {
-      if (aindaVale(parte, vez) && !(erro instanceof SessaoEncerrada)) {
-        aoFalhar(mensagemDoErro(erro));
+    } catch (error_) {
+      if (aindaVale(parte, vez) && !(error_ instanceof SessaoEncerrada)) {
+        aoFalhar(mensagemDoErro(error_));
       }
       return false;
     } finally {
@@ -1065,8 +1066,8 @@ dialog h2 { margin-bottom: 8px; }
       loginSenha.value = '';
       mostrarPainel();
       porId('aba-indicadores').focus();
-    } catch (erro) {
-      loginErro.textContent = mensagemDoErro(erro);
+    } catch (error_) {
+      loginErro.textContent = mensagemDoErro(error_);
     } finally {
       loginEntrar.disabled = false;
       loginEntrar.textContent = 'Entrar';
@@ -1076,7 +1077,7 @@ dialog h2 { margin-bottom: 8px; }
   async function encerrarNaApi(refreshToken) {
     try {
       await pedir('POST', '/api/auth/logout', { refreshToken });
-    } catch (erro) {
+    } catch {
       // Sem rede: nada foi guardado nesta página, e o refresh token vence sozinho
     }
   }
@@ -1147,7 +1148,7 @@ dialog h2 { margin-bottom: 8px; }
       Home: 0,
       End: ABAS.length - 1
     };
-    if (atual < 0 || !Object.prototype.hasOwnProperty.call(destinos, evento.key)) {
+    if (atual < 0 || !Object.hasOwn(destinos, evento.key)) {
       return;
     }
     evento.preventDefault();
@@ -1585,9 +1586,9 @@ dialog h2 { margin-bottom: 8px; }
       if (detalhe.id === conta.id) {
         det.titulo.focus();
       }
-    } catch (erro) {
-      if (!(erro instanceof SessaoEncerrada)) {
-        det.erro.textContent = mensagemDoErro(erro);
+    } catch (error_) {
+      if (!(error_ instanceof SessaoEncerrada)) {
+        det.erro.textContent = mensagemDoErro(error_);
       }
     } finally {
       ocuparAcoes(false);
@@ -1953,10 +1954,10 @@ dialog h2 { margin-bottom: 8px; }
       mostrarAviso(aprovar ? 'Verificação aprovada.' : 'Verificação reprovada.', 'sucesso');
       await carregarVerificacoes();
       ver.atualizar.focus();
-    } catch (erro) {
-      if (!(erro instanceof SessaoEncerrada)) {
+    } catch (error_) {
+      if (!(error_ instanceof SessaoEncerrada)) {
         // A lista continua na tela: o erro é da decisão, não da busca
-        ver.erro.textContent = mensagemDoErro(erro);
+        ver.erro.textContent = mensagemDoErro(error_);
         botoes.forEach((botao) => {
           botao.disabled = false;
         });

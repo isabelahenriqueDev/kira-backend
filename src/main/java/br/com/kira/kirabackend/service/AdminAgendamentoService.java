@@ -1,5 +1,6 @@
 package br.com.kira.kirabackend.service;
 
+import br.com.kira.kirabackend.domain.entity.Agendamento;
 import br.com.kira.kirabackend.domain.enums.StatusAgendamento;
 import br.com.kira.kirabackend.dto.response.AdminAgendamentoResponse;
 import br.com.kira.kirabackend.dto.response.AdminContaRefResponse;
@@ -23,7 +24,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/** O que o admin consulta sobre os agendamentos de todo o sistema. Só leitura. */
+/** O que o admin consulta sobre os agendamentos do sistema inteiro. Só leitura. */
 @Service
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
@@ -55,16 +56,17 @@ public class AdminAgendamentoService {
      * marcada como lida e ninguém é avisado. Por ser mensagem privada, fica no log qual admin abriu qual conversa.
      */
     public List<MensagemResponse> listarMensagens(UUID agendamentoId, UUID adminId) {
-        if (!agendamentoRepository.existsById(agendamentoId)) {
-            throw new RecursoNaoEncontradoException("Agendamento não encontrado");
-        }
+        // O id que vai para o log é o do agendamento achado no banco, e não o valor que veio no endereço
+        UUID agendamentoLido = agendamentoRepository.findById(agendamentoId)
+                .map(Agendamento::getId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Agendamento não encontrado"));
         // Só a cliente e o estúdio escrevem na conversa: o nome de quem enviou custa no máximo duas consultas a mais
         List<MensagemResponse> mensagens = mensagemRepository.findByAgendamentoIdOrderByDataEnvioAsc(agendamentoId)
                 .stream()
                 .map(MensagemResponse::from)
                 .toList();
         // Só os ids: o texto das mensagens e os nomes não vão para o log
-        log.info("Conversa do agendamento {} lida pelo admin {}", agendamentoId, adminId);
+        log.info("Conversa do agendamento {} lida pelo admin {}", agendamentoLido, adminId);
         return mensagens;
     }
 

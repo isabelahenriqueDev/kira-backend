@@ -71,7 +71,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Bloqueio, desbloqueio e troca de senha pelo admin, de ponta a ponta pela API e com o Postgres de verdade:
  * o que cada ação tira ou devolve do acesso da conta, e o que uma ação recusada não pode mudar.
- * Cada cenário cria as próprias contas e o arquivo todo fica bem abaixo de 20 logins recusados, que é o
+ * Cada cenário cria as próprias contas e o arquivo inteiro fica bem abaixo de 20 logins recusados, que é o
  * limite por IP (kira.security.rate-limit): um cenário não deixa o seguinte com 429.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)

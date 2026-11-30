@@ -7,6 +7,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AdminInicialPropriedadesTest {
@@ -61,5 +62,27 @@ class AdminInicialPropriedadesTest {
                 new AdminInicialPropriedades("isabela.admin@kira.test", "Isabela Admin", SENHA);
 
         assertEquals("AdminInicialPropriedades[email=is***@kira.test]", propriedades.toString());
+    }
+
+    @Test
+    @DisplayName("Normalizar tira os espaços e as maiúsculas do e-mail, os espaços do nome e deixa a senha como veio")
+    void normalizaEmailENome() {
+        AdminInicialPropriedades normalizadas =
+                new AdminInicialPropriedades("  Isabela.Admin@Kira.Test ", "  Isabela Admin ", " senha com espaço ")
+                        .normalizadas();
+
+        assertEquals("isabela.admin@kira.test", normalizadas.email());
+        assertEquals("Isabela Admin", normalizadas.nome());
+        assertEquals(" senha com espaço ", normalizadas.senha());
+    }
+
+    @Test
+    @DisplayName("Normalizar sem valores não falha: o que não veio continua sem valor")
+    void normalizaSemValores() {
+        AdminInicialPropriedades normalizadas = new AdminInicialPropriedades(null, null, null).normalizadas();
+
+        assertNull(normalizadas.email());
+        assertNull(normalizadas.nome());
+        assertNull(normalizadas.senha());
     }
 }

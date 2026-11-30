@@ -65,7 +65,10 @@ public record AdminInicialPropriedades(
      * A senha fica exatamente como veio: um espaço nela faz parte da senha, como no cadastro.
      */
     AdminInicialPropriedades normalizadas() {
-        return new AdminInicialPropriedades(email.trim().toLowerCase(Locale.ROOT), nome.trim(), senha);
+        return new AdminInicialPropriedades(
+                email == null ? null : email.trim().toLowerCase(Locale.ROOT),
+                nome == null ? null : nome.trim(),
+                senha);
     }
 
     // O toString padrão de um record mostraria a senha e o e-mail inteiro se este objeto fosse parar num log

@@ -20,7 +20,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
-/** Agendamentos de todo o sistema, para o painel do admin. Em /api/admin, só ADMIN acessa (SecurityConfig). */
+/** Agendamentos do sistema inteiro, para o painel do admin. Em /api/admin, só ADMIN acessa (SecurityConfig). */
 @RequiredArgsConstructor
 @RestController
 @RequestMapping("/api/admin/agendamentos")
@@ -39,7 +39,7 @@ public class AdminAgendamentoController {
         return ResponseEntity.ok(service.listar(status, dataInicio, dataFim, usuarioId, pagina, tamanho));
     }
 
-    // A conversa só abre a partir de um agendamento: não há busca nem lista de mensagens de todo o sistema
+    // A conversa só abre a partir de um agendamento: não há busca nem lista de mensagens do sistema inteiro
     @GetMapping("/{id}/mensagens")
     public ResponseEntity<List<MensagemResponse>> listarMensagens(
             @PathVariable UUID id,

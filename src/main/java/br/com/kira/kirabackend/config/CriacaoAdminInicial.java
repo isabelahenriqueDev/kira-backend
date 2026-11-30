@@ -47,7 +47,8 @@ public class CriacaoAdminInicial implements ApplicationRunner {
         }
         List<String> semValor = propriedades.variaveisSemValor();
         if (!semValor.isEmpty()) {
-            log.warn("Conta de admin não criada: falta definir {}", String.join(", ", semValor));
+            String faltando = String.join(", ", semValor);
+            log.warn("Conta de admin não criada: falta definir {}", faltando);
             return;
         }
 
